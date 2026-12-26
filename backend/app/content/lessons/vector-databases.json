@@ -1,0 +1,151 @@
+{
+  "summary": "Vector databases store and query high-dimensional embeddings, enabling fast similarity search for generative-AI pipelines.",
+  "why": "They bridge the gap between raw neural embeddings and downstream applications by providing scalable, low-latency nearest-neighbor retrieval, which is essential for contextual generation, RAG, and personalization.",
+  "intuition": "Think of a library where each book is placed not by title but by its \"topic fingerprint\"; to find a book similar to a query, you simply walk to the shelf where the fingerprint most closely matches, rather than scanning every title.",
+  "math": [
+    {
+      "title": "Cosine similarity",
+      "latex": "\\text{sim}(\\mathbf{a},\\mathbf{b}) = \\frac{\\mathbf{a}\\cdot\\mathbf{b}}{\\|\\mathbf{a}\\|\\,\\|\\mathbf{b}\\|}",
+      "explanation": "Measures angular closeness of two embeddings; values near 1 indicate high similarity."
+    },
+    {
+      "title": "Inner product (dot product) distance",
+      "latex": "d_{\\text{IP}}(\\mathbf{a},\\mathbf{b}) = -\\mathbf{a}\\cdot\\mathbf{b}",
+      "explanation": "Often used with normalized vectors; maximizing the dot product is equivalent to minimizing cosine distance."
+    },
+    {
+      "title": "Approximate NN search (IVF)",
+      "latex": "\\text{assign}(\\mathbf{x}) = \\underset{k}{\\arg\\min}\\;\\|\\mathbf{x}-\\mathbf{c}_k\\|",
+      "explanation": "Assigns a query vector to the nearest coarse centroid \\mathbf{c}_k before searching within its inverted list."
+    }
+  ],
+  "steps": [
+    "Encode each document (or chunk) into a dense vector using a pre-trained encoder.",
+    "Insert the vectors into the database together with optional metadata (e.g., IDs, timestamps).",
+    "Build an index (e.g., IVF-PQ, HNSW) that partitions the space for sub-linear search.",
+    "When a query arrives, embed the query text into the same vector space.",
+    "Locate the nearest coarse centroid(s) and retrieve candidate vectors from their posting lists.",
+    "Refine candidates by exact similarity (cosine or inner product) and rank them.",
+    "Return the top-k IDs and optionally fetch the original documents for downstream generation.",
+    "Optionally update the index incrementally as new data arrives."
+  ],
+  "assumptions": [
+    "Embeddings live in a metric space where similarity correlates with semantic relevance.",
+    "The encoder is fixed for both corpus and query.",
+    "Vector dimensionality is moderate (e.g., 128-1,024) to keep indexing efficient."
+  ],
+  "advantages": [
+    "Sub-second similarity search at million-scale collections",
+    "Supports hybrid search (vector + metadata filters)",
+    "Works with any modality as long as it can be embedded"
+  ],
+  "limitations": [
+    "Approximate indexes may miss exact nearest neighbors",
+    "High memory footprint for very large collections",
+    "Quality depends heavily on the embedding model"
+  ],
+  "use_cases": [
+    "Retrieval-augmented generation for LLMs",
+    "Semantic product search in e-commerce",
+    "Duplicate detection in code or text corpora"
+  ],
+  "mistakes": [
+    "Using raw token counts instead of embeddings",
+    "Neglecting to normalize vectors before cosine similarity",
+    "Choosing an index type that doesn’t match query latency requirements"
+  ],
+  "example": "Suppose we have three 2-D embeddings: doc1=[0.9,0.1], doc2=[0.2,0.8], doc3=[0.5,0.5]. Query q=[0.8,0.2]. Cosine similarity: sim(q,doc1)=0.99, sim(q,doc2)=0.24, sim(q,doc3)=0.71. The vector DB would return doc1 as the nearest neighbor, then doc3, then doc2.",
+  "code": "import numpy as np\nfrom sklearn.metrics.pairwise import cosine_similarity\n# tiny in-memory \"vector DB\"\nembeddings = {\n    'doc1': np.array([0.9, 0.1]),\n    'doc2': np.array([0.2, 0.8]),\n    'doc3': np.array([0.5, 0.5])\n}\nquery = np.array([0.8, 0.2]).reshape(1, -1)\n# compute similarities\nvectors = np.stack(list(embeddings.values()))\nsims = cosine_similarity(query, vectors).flatten()\n# rank\nranked = sorted(zip(embeddings.keys(), sims), key=lambda x: x[1], reverse=True)\nprint(ranked)  # [('doc1', 0.989...), ('doc3', 0.707...), ('doc2', 0.242...)]",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is a vector database used for?",
+      "a": "To store high-dimensional embeddings and retrieve the most similar ones quickly."
+    },
+    {
+      "level": "beginner",
+      "q": "Which similarity metric is most common with normalized embeddings?",
+      "a": "Cosine similarity."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the role of an inverted file (IVF) index in a vector DB.",
+      "a": "IVF partitions the vector space into coarse centroids; each centroid stores IDs of vectors that fall into its region, allowing the search to examine only a subset of the data."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does HNSW achieve logarithmic-time approximate nearest-neighbor search?",
+      "a": "It builds a multi-layer graph where higher layers have long-range links; a query descends from the top layer, greedily moving to closer nodes, yielding fast convergence."
+    },
+    {
+      "level": "advanced",
+      "q": "Why might you combine product quantization (PQ) with IVF, and what trade-off does it introduce?",
+      "a": "PQ compresses vectors in each inverted list, reducing memory and I/O; the trade-off is added quantization error, which can lower recall."
+    },
+    {
+      "level": "advanced",
+      "q": "In Retrieval-Augmented Generation, how does the choice of embedding model affect the end-to-end hallucination rate?",
+      "a": "Better semantic embeddings retrieve more relevant context, reducing the model’s need to hallucinate; poor embeddings increase irrelevant retrieval, raising hallucination risk."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which index structure provides the best recall-speed trade-off for dense vectors in most open-source systems?",
+      "options": [
+        "KD-Tree",
+        "IVF-PQ",
+        "HNSW",
+        "R-Tree"
+      ],
+      "answer": 2,
+      "explanation": "HNSW offers high recall with logarithmic-like search time, making it the default for many libraries."
+    },
+    {
+      "q": "If vectors are not normalized, which similarity measure becomes biased toward longer vectors?",
+      "options": [
+        "Cosine similarity",
+        "Euclidean distance",
+        "Inner product",
+        "Jaccard similarity"
+      ],
+      "answer": 2,
+      "explanation": "The inner product grows with vector magnitude, so longer vectors get higher scores regardless of direction."
+    },
+    {
+      "q": "What is the primary purpose of a coarse quantizer in an IVF index?",
+      "options": [
+        "Compress vectors to 8-bit integers",
+        "Assign vectors to nearest centroids",
+        "Compute exact Euclidean distances",
+        "Store metadata filters"
+      ],
+      "answer": 1,
+      "explanation": "The coarse quantizer maps each vector to its nearest centroid, defining the inverted list to search."
+    },
+    {
+      "q": "Which of the following is NOT a typical limitation of vector databases?",
+      "options": [
+        "High memory usage",
+        "Exact nearest-neighbor guarantee",
+        "Need for embedding normalization",
+        "Approximation error"
+      ],
+      "answer": 1,
+      "explanation": "Exact NN guarantee is rarely provided; most systems use approximate methods."
+    },
+    {
+      "q": "In a RAG pipeline, after retrieving top-k documents, what is the next step?",
+      "options": [
+        "Fine-tune the encoder",
+        "Feed the documents as context to the LLM",
+        "Cluster the documents",
+        "Re-index the database"
+      ],
+      "answer": 1,
+      "explanation": "The retrieved documents are concatenated or otherwise provided as context to the generative model."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

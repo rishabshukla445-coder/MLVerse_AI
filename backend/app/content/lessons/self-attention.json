@@ -1,0 +1,143 @@
+{
+  "summary": "Self-attention lets each token in a sequence weigh the relevance of every other token, producing context-aware representations crucial for Transformer models.",
+  "why": "It replaces recurrence and convolution with a parallelizable operation that captures long-range dependencies efficiently, enabling state-of-the-art performance on language, vision, and multimodal tasks.",
+  "intuition": "Imagine a group discussion where each participant listens to everyone else and decides how much to incorporate each other's ideas into their own statement; self-attention does the same for words in a sentence.",
+  "math": [
+    {
+      "title": "Scaled Dot-Product Attention",
+      "latex": "\\text{Attention}(Q,K,V)=\\text{softmax}\\left(\\frac{QK^{T}}{\\sqrt{d_{k}}}\\right)V",
+      "explanation": "Queries (Q), keys (K) and values (V) are linear projections of the input. The dot product measures similarity, scaled by \\sqrt{d_k} to keep gradients stable, then softmax yields attention weights that weight the values."
+    },
+    {
+      "title": "Multi-Head Attention",
+      "latex": "\\text{MultiHead}(X)=\\text{Concat}(\\text{head}_1,\\dots,\\text{head}_h)W^{O},\\quad \\text{head}_i=\\text{Attention}(XW_i^{Q},XW_i^{K},XW_i^{V})",
+      "explanation": "The input X is projected into h different subspaces, each computes attention independently; their outputs are concatenated and linearly transformed."
+    }
+  ],
+  "steps": [
+    "Project the input sequence X into queries Q, keys K, and values V using learned weight matrices.",
+    "Compute the raw attention scores by taking the dot product QK^T for every query-key pair.",
+    "Scale the scores by 1/√d_k and apply the softmax function to obtain normalized attention weights.",
+    "Multiply the attention weights by V to get the weighted sum for each token.",
+    "If using multi-head, repeat the above for each head, concatenate the results, and apply a final linear projection."
+  ],
+  "assumptions": [
+    "Inputs are represented as vectors of equal dimension.",
+    "Linear projections are learned jointly with the rest of the model.",
+    "Softmax produces a probability distribution over tokens."
+  ],
+  "advantages": [
+    "Captures global dependencies in O(n^2) parallel time",
+    "Allows each token to attend to different representation subspaces via multiple heads",
+    "Facilitates transfer learning across tasks"
+  ],
+  "limitations": [
+    "Quadratic memory/computation cost limits very long sequences",
+    "May attend to irrelevant tokens without proper regularization",
+    "Interpretability of attention weights is not always straightforward"
+  ],
+  "use_cases": [
+    "Machine translation",
+    "Document summarization",
+    "Vision Transformers for image classification"
+  ],
+  "mistakes": [
+    "Omitting the scaling factor \\sqrt{d_k} leading to unstable gradients",
+    "Sharing the same projection matrices for Q, K, V unintentionally",
+    "Using too few heads, reducing model capacity"
+  ],
+  "example": "Consider a 3-token sequence with embedding dimension d=2. Let X=[[1,0],[0,1],[1,1]]. Use identity matrices for W^Q,W^K,W^V. Then Q=K=V=X. Compute QK^T=[[1,0,1],[0,1,1],[1,1,2]]. Scale by 1/√2≈0.707 giving [[0.707,0,0.707],[0,0.707,0.707],[0.707,0.707,1.414]]. Softmax rows: row1→[0.422,0.156,0.422], row2→[0.156,0.422,0.422], row3→[0.211,0.211,0.578]. Multiply each row by V gives output vectors ≈[[0.422·1+0·0+0.422·1, 0.422·0+0·1+0.422·1],[0.156·1+0.422·0+0.422·1, 0.156·0+0.422·1+0.422·1],[0.211·1+0.211·0+0.578·1, 0.211·0+0.211·1+0.578·1]]≈[[0.844,0.422],[0.578,0.844],[0.789,0.789]].",
+  "code": "import torch\nimport torch.nn.functional as F\n\ndef scaled_dot_product_attention(Q,K,V):\n    d_k = Q.size(-1)\n    scores = torch.matmul(Q, K.transpose(-2,-1)) / torch.sqrt(torch.tensor(d_k, dtype=torch.float32))\n    attn = F.softmax(scores, dim=-1)\n    return torch.matmul(attn, V), attn\n\n# tiny example from the worked example\nX = torch.tensor([[1.,0.],[0.,1.],[1.,1.]])\nQ=K=V=X\nout,weights = scaled_dot_product_attention(Q,K,V)\nprint('output:',out)\nprint('weights:',weights)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What are the three matrices derived from the input in self-attention?",
+      "a": "Queries, Keys, and Values."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we divide the dot-product scores by \\sqrt{d_k}?",
+      "a": "To keep the softmax gradients in a stable range when the dimension is large."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does multi-head attention increase model capacity?",
+      "a": "Each head learns its own linear projections, allowing the model to attend to information from different representation subspaces simultaneously."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the computational complexity of self-attention with respect to sequence length n?",
+      "a": "O(n^2) time and memory because we compute an n×n attention matrix."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how relative positional encodings can be incorporated into self-attention.",
+      "a": "Instead of adding absolute position vectors, a bias term that depends on the relative distance between query and key positions is added to the attention scores before softmax, enabling the model to generalize to longer sequences."
+    },
+    {
+      "level": "advanced",
+      "q": "Why might attention weights not always reflect true importance of tokens?",
+      "a": "Softmax distributes probability mass and can be influenced by scaling, head interactions, or training objectives, so high weight does not guarantee semantic relevance."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In scaled dot-product attention, what does the denominator \\sqrt{d_k} accomplish?",
+      "options": [
+        "Normalizes the attention scores",
+        "Adds regularization",
+        "Increases model depth",
+        "Prevents overfitting"
+      ],
+      "answer": 0,
+      "explanation": "Dividing by \\sqrt{d_k} prevents the dot products from growing too large with increasing dimension, stabilizing softmax gradients."
+    },
+    {
+      "q": "Which of the following is NOT a benefit of multi-head attention?",
+      "options": [
+        "Parallel computation of heads",
+        "Learning diverse representation subspaces",
+        "Reducing the quadratic cost of attention",
+        "Increasing model expressiveness"
+      ],
+      "answer": 2,
+      "explanation": "Multi-head attention still has quadratic cost; it does not reduce it."
+    },
+    {
+      "q": "What is the shape of the attention weight matrix for a batch size B, sequence length n, and h heads?",
+      "options": [
+        "(B, n, n)",
+        "(B, h, n, n)",
+        "(B, n, h)",
+        "(h, n, n)"
+      ],
+      "answer": 1,
+      "explanation": "Each head produces an (n, n) matrix, so the batch dimension adds B, giving (B, h, n, n)."
+    },
+    {
+      "q": "If you omit the softmax step in self-attention, what is the immediate effect?",
+      "options": [
+        "Weights no longer sum to 1",
+        "Values are not projected",
+        "Queries become keys",
+        "The model becomes recurrent"
+      ],
+      "answer": 0,
+      "explanation": "Softmax converts raw scores into a probability distribution; without it the weights can be arbitrary and not normalized."
+    },
+    {
+      "q": "Which technique can reduce the memory cost of self-attention for very long sequences?",
+      "options": [
+        "Increasing the number of heads",
+        "Using convolutional layers",
+        "Applying sparse or linear-attention approximations",
+        "Adding more transformer layers"
+      ],
+      "answer": 2,
+      "explanation": "Sparse or linear-attention methods approximate the full attention matrix, lowering memory and compute requirements."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

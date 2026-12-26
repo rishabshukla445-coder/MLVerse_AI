@@ -1,0 +1,135 @@
+{
+  "summary": "A random forest averages the predictions of many decision trees, each trained on a random sample of the data and a random subset of features.",
+  "why": "A single tree overfits and is unstable. Averaging many different trees keeps their flexibility and cancels much of their noise, giving strong accuracy with little tuning.",
+  "intuition": "Ask a hundred slightly different experts and take the majority vote. Each tree sees a different bootstrap sample and only considers a few random features at each split, so their mistakes are less correlated and average out.",
+  "math": [
+    {
+      "title": "Bagging prediction (regression)",
+      "latex": "\\hat{y}(x) = \\frac{1}{B}\\sum_{b=1}^{B} T_b(x)",
+      "explanation": "Average of B trees, each trained on a bootstrap sample."
+    },
+    {
+      "title": "Classification vote",
+      "latex": "\\hat{y}(x) = \\operatorname{mode}\\{T_1(x), \\dots, T_B(x)\\}",
+      "explanation": "The class predicted by most trees. Averaging class probabilities is also common."
+    },
+    {
+      "title": "Variance of an average",
+      "latex": "\\operatorname{Var}(\\bar{T}) = \\rho\\sigma^2 + \\frac{1-\\rho}{B}\\sigma^2",
+      "explanation": "More trees (B) shrink the second term. Random feature selection lowers the correlation rho between trees, which shrinks the first term."
+    }
+  ],
+  "steps": [
+    "Draw a bootstrap sample (random sample with replacement) from the training data.",
+    "Grow a tree on it, considering only a random subset of features at each split.",
+    "Repeat to build many trees.",
+    "Combine predictions by voting (classification) or averaging (regression).",
+    "Optionally estimate accuracy from out-of-bag samples that each tree never saw."
+  ],
+  "assumptions": [
+    "Enough data for trees to learn useful patterns.",
+    "Features carry signal; the forest is robust to some irrelevant features."
+  ],
+  "advantages": [
+    "High accuracy with default settings.",
+    "Handles non-linear patterns and mixed feature types.",
+    "Gives feature importances and out-of-bag error."
+  ],
+  "limitations": [
+    "Less interpretable than one tree.",
+    "Larger and slower than linear models.",
+    "Cannot extrapolate beyond the target range seen in training."
+  ],
+  "use_cases": [
+    "Tabular prediction with mixed features.",
+    "Fraud detection.",
+    "Feature importance screening."
+  ],
+  "example": "Three trees predict a house price of 300k, 320k and 340k. The forest predicts the average, 320k, which is more stable than any single tree.",
+  "code": "from sklearn.datasets import load_wine\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = load_wine(return_X_y=True, as_frame=True)\nX_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)\n\nrf = RandomForestClassifier(n_estimators=200, oob_score=True, random_state=42).fit(X_tr, y_tr)\nprint('test accuracy:', rf.score(X_te, y_te))\nprint('out-of-bag score:', rf.oob_score_)\nprint(sorted(zip(rf.feature_importances_, X.columns), reverse=True)[:3])",
+  "mistakes": [
+    "Trusting impurity-based importances on high-cardinality features.",
+    "Adding more trees expecting to fix a data problem.",
+    "Using it where a coefficient-level explanation is required."
+  ],
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "How is a random forest different from one decision tree?",
+      "a": "It trains many trees on bootstrap samples with random feature subsets and combines them, which reduces variance."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is out-of-bag error?",
+      "a": "Each bootstrap sample leaves out about 37% of the rows. Predicting each row using only trees that did not see it gives a built-in validation estimate."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why choose a random subset of features at each split?",
+      "a": "It decorrelates the trees. If one feature dominates, all trees would split on it and look alike, so averaging would help less."
+    },
+    {
+      "level": "advanced",
+      "q": "Does a random forest reduce bias or variance?",
+      "a": "Mainly variance. Each deep tree has low bias and high variance, and averaging lowers the variance while keeping the bias about the same."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the primary purpose of using bootstrap sampling (random sampling with replacement) when building each tree in a Random Forest?",
+      "options": [
+        "To reduce the dimensionality of the feature space",
+        "To ensure each tree sees the entire dataset",
+        "To introduce diversity among the trees",
+        "To guarantee that every feature is used in every split"
+      ],
+      "answer": 2,
+      "explanation": "Bootstrap sampling creates different training subsets for each tree, which makes the trees diverse and reduces correlation, improving the ensemble's overall performance."
+    },
+    {
+      "q": "In a Random Forest, why are only a random subset of features considered at each split rather than all features?",
+      "options": [
+        "To speed up the training process",
+        "To increase the depth of each tree",
+        "To make each tree identical",
+        "To ensure each tree uses the same features"
+      ],
+      "answer": 0,
+      "explanation": "Considering a random subset of features at each split reduces computational cost and further decorrelates the trees, enhancing the benefit of averaging their predictions."
+    },
+    {
+      "q": "Which of the following statements about the prediction of a Random Forest classifier is correct?",
+      "options": [
+        "It selects the prediction of the deepest tree",
+        "It averages the class probabilities from all trees and chooses the class with highest average",
+        "It uses the prediction of the first tree that reaches a leaf",
+        "It selects the prediction of the tree with the lowest training error"
+      ],
+      "answer": 1,
+      "explanation": "For classification, a Random Forest averages the class probability estimates from all trees and then picks the class with the highest averaged probability (majority vote)."
+    },
+    {
+      "q": "How does increasing the number of trees in a Random Forest typically affect bias and variance?",
+      "options": [
+        "Bias increases and variance decreases",
+        "Bias decreases and variance increases",
+        "Bias decreases and variance also decreases",
+        "Bias and variance both increase"
+      ],
+      "answer": 2,
+      "explanation": "Adding more trees reduces variance because the ensemble average becomes more stable, while bias remains roughly unchanged or may slightly decrease due to better coverage of the data space."
+    },
+    {
+      "q": "Which scenario is most likely to benefit from using a Random Forest rather than a single decision tree?",
+      "options": [
+        "A dataset with only one informative feature",
+        "A dataset with many noisy or irrelevant features",
+        "A dataset where all features are perfectly correlated",
+        "A dataset with exactly 10 samples"
+      ],
+      "answer": 1,
+      "explanation": "Random Forests are robust to noisy or irrelevant features because each tree sees only a random subset of features, allowing the ensemble to focus on the informative ones while averaging out noise."
+    }
+  ],
+  "explorer": "random_forest"
+}

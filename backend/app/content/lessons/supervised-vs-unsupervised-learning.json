@@ -1,0 +1,148 @@
+{
+  "summary": "Supervised learning trains models with labeled data to predict outcomes, while unsupervised learning discovers hidden patterns in unlabeled data.",
+  "why": "Understanding the difference lets practitioners choose the right approach for a problem, saving time and resources and leading to more accurate, interpretable models.",
+  "intuition": "Think of supervised learning as a teacher giving you the answers to a quiz so you can learn the correct responses, whereas unsupervised learning is like exploring a new city without a map, looking for neighborhoods that naturally group together.",
+  "math": [
+    {
+      "title": "Supervised loss (e.g., MSE)",
+      "latex": "\\mathcal{L}=\\frac{1}{n}\\sum_{i=1}^{n}(y_i-\\hat{y}_i)^2",
+      "explanation": "Measures the average squared error between true labels y_i and predictions \\hat{y}_i."
+    },
+    {
+      "title": "Unsupervised objective (e.g., k-means inertia)",
+      "latex": "\\text{Inertia}=\\sum_{j=1}^{k}\\sum_{x_i\\in C_j}\\|x_i-\\mu_j\\|^2",
+      "explanation": "Sum of squared distances of points to their cluster centroids \\mu_j."
+    }
+  ],
+  "steps": [
+    "Collect a dataset (labeled for supervised, unlabeled for unsupervised).",
+    "Preprocess features (scaling, encoding).",
+    "Choose a model type (e.g., regression, classification, clustering).",
+    "Define a learning objective (loss function for supervised, similarity metric for unsupervised).",
+    "Train the model by optimizing the objective on the data.",
+    "Evaluate performance (accuracy, RMSE for supervised; silhouette score for clustering).",
+    "Tune hyper-parameters and repeat if needed.",
+    "Deploy the final model for inference or insight extraction."
+  ],
+  "assumptions": [
+    "Labeled data accurately reflects the target distribution (supervised).",
+    "Data points share underlying structure that can be captured by similarity measures (unsupervised).",
+    "Features are informative and appropriately scaled."
+  ],
+  "advantages": [
+    "Supervised models can make precise predictions on new data.",
+    "Unsupervised methods reveal hidden groupings without costly labeling.",
+    "Both approaches can be combined (semi-supervised) for flexible pipelines."
+  ],
+  "limitations": [
+    "Supervised learning requires large, high-quality labeled sets.",
+    "Unsupervised results may be ambiguous and need domain interpretation.",
+    "Both can suffer from bias if data is not representative."
+  ],
+  "use_cases": [
+    "Spam detection (supervised classification).",
+    "Customer segmentation (unsupervised clustering).",
+    "Anomaly detection in sensor streams (unsupervised).",
+    "House price prediction (supervised regression).",
+    "Topic discovery in documents (unsupervised LDA)."
+  ],
+  "mistakes": [
+    "Using supervised algorithms on unlabeled data.",
+    "Choosing too many clusters without validation.",
+    "Neglecting feature scaling for distance-based methods."
+  ],
+  "example": "Suppose we have 4 data points with a single feature: x=[1,2,3,10] and labels y=[0,0,0,1]. For supervised binary classification using a threshold model, we might learn threshold t≈5, predicting label 0 for x<5 and 1 otherwise. For unsupervised k-means with k=2, initial centroids could be μ1=2, μ2=10; after one iteration points {1,2,3} belong to cluster 1 (centroid ≈2) and {10} to cluster 2 (centroid 10).",
+  "code": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.cluster import KMeans\n# Supervised example\nX_sup = np.array([[1],[2],[3],[10]])\ny = np.array([0,0,0,1])\nclf = LogisticRegression().fit(X_sup, y)\nprint('Supervised prediction for 4:', clf.predict([[4]]))\n# Unsupervised example\nkmeans = KMeans(n_clusters=2, random_state=0).fit(X_sup)\nprint('Cluster centers:', kmeans.cluster_centers_.ravel())\nprint('Cluster for 4:', kmeans.predict([[4]]))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main difference between supervised and unsupervised learning?",
+      "a": "Supervised learning uses labeled data to learn a mapping from inputs to outputs, while unsupervised learning works with unlabeled data to find structure or patterns."
+    },
+    {
+      "level": "beginner",
+      "q": "Give an example of a supervised learning task and an unsupervised learning task.",
+      "a": "Supervised: predicting house prices from features. Unsupervised: grouping customers into segments based on purchase behavior."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does the choice of loss function affect a supervised model?",
+      "a": "The loss function defines what error the model minimizes; e.g., cross-entropy encourages correct class probabilities, while MSE penalizes squared deviations, leading to different optimization dynamics and suitable output types."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why might k-means clustering fail on data with varying density?",
+      "a": "k-means assumes spherical clusters of similar size; points in dense regions dominate centroid updates, causing sparse or elongated clusters to be split incorrectly."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how semi-supervised learning bridges supervised and unsupervised methods.",
+      "a": "Semi-supervised learning leverages a small labeled set to guide learning while exploiting the structure of abundant unlabeled data, often via consistency regularization or pseudo-labeling, improving performance when labeling is expensive."
+    },
+    {
+      "level": "advanced",
+      "q": "What are the theoretical guarantees (if any) for convergence of the EM algorithm in mixture models?",
+      "a": "EM is guaranteed to increase the data likelihood at each iteration and converge to a local maximum, but not necessarily the global optimum; convergence speed depends on initialization and model complexity."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which of the following statements is true about supervised learning?",
+      "options": [
+        "It requires no labeled data",
+        "It can only be used for clustering",
+        "It learns a mapping from inputs to known outputs",
+        "It always produces interpretable models"
+      ],
+      "answer": 2,
+      "explanation": "Supervised learning learns a function that maps inputs to known target labels."
+    },
+    {
+      "q": "In k-means clustering, what does the inertia metric represent?",
+      "options": [
+        "Number of clusters",
+        "Sum of squared distances to centroids",
+        "Average classification accuracy",
+        "Probability of each point belonging to a cluster"
+      ],
+      "answer": 1,
+      "explanation": "Inertia is the sum of squared distances of points to their assigned cluster centroids."
+    },
+    {
+      "q": "Which loss is most appropriate for a binary classification problem?",
+      "options": [
+        "Mean Squared Error",
+        "Cross-Entropy (Logistic) Loss",
+        "Hinge Loss",
+        "Huber Loss"
+      ],
+      "answer": 1,
+      "explanation": "Cross-entropy (logistic) loss is standard for binary classification as it models probability outputs."
+    },
+    {
+      "q": "What is a common pitfall when applying k-means to high-dimensional data?",
+      "options": [
+        "Choosing too few clusters",
+        "Ignoring feature scaling",
+        "Using Euclidean distance",
+        "All of the above"
+      ],
+      "answer": 3,
+      "explanation": "All listed issues can degrade k-means performance, especially ignoring scaling and Euclidean distance in high dimensions."
+    },
+    {
+      "q": "Which approach can reduce the need for large labeled datasets?",
+      "options": [
+        "Increasing model depth",
+        "Semi-supervised learning",
+        "Using only linear models",
+        "Removing regularization"
+      ],
+      "answer": 1,
+      "explanation": "Semi-supervised learning combines a small labeled set with abundant unlabeled data to improve performance."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

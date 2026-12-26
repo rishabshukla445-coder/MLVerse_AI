@@ -1,0 +1,158 @@
+{
+  "summary": "Convolutional Neural Networks (CNNs) are deep learning models that exploit spatial hierarchies in data, primarily images, using learnable filters and pooling operations.",
+  "why": "CNNs dramatically reduce the number of parameters compared to fully-connected networks while capturing local patterns, making them the backbone of modern computer vision, medical imaging, and many signal-processing tasks.",
+  "intuition": "Think of a CNN as a team of detectives scanning a photograph: each detective (filter) looks for a specific clue (edge, texture) in a small window, then passes the most promising clues to the next team, gradually building a full picture of the scene.",
+  "math": [
+    {
+      "title": "Discrete Convolution",
+      "latex": "(X * K)_{i,j}=\\sum_{m}\\sum_{n}X_{i+m, j+n}\\,K_{m,n}",
+      "explanation": "The output at position (i,j) is the weighted sum of input pixels X under the kernel K, sliding across the image."
+    },
+    {
+      "title": "Output Dimension",
+      "latex": "H_{out}=\\left\\lfloor\\frac{H_{in}+2p-h}{s}\\right\\rfloor+1,\\quad W_{out}=\\left\\lfloor\\frac{W_{in}+2p-w}{s}\\right\\rfloor+1",
+      "explanation": "Given input height H_in, width W_in, kernel size (h,w), padding p and stride s, this computes the spatial size of the feature map."
+    },
+    {
+      "title": "ReLU Activation",
+      "latex": "\\text{ReLU}(z)=\\max(0,z)",
+      "explanation": "Introduces non-linearity while keeping gradients simple."
+    },
+    {
+      "title": "Cross-Entropy Loss (binary)",
+      "latex": "L=-\\frac{1}{N}\\sum_{i=1}^{N}\\big[y_i\\log\\hat{y}_i+(1-y_i)\\log(1-\\hat{y}_i)\\big]",
+      "explanation": "Measures discrepancy between true label y and predicted probability \\hat{y}."
+    }
+  ],
+  "steps": [
+    "Initialize a set of learnable kernels (filters) with small random values.",
+    "Slide each kernel over the input image, computing the discrete convolution to produce a feature map.",
+    "Apply a non-linear activation (e.g., ReLU) element-wise to the feature map.",
+    "Optionally down-sample the activated map with pooling (max or average) to gain translation invariance and reduce size.",
+    "Repeat convolution-activation-pooling blocks to build deeper hierarchical representations.",
+    "Flatten the final set of feature maps and feed them to one or more fully-connected layers for classification or regression.",
+    "Compute the loss, back-propagate gradients through all layers, and update parameters with an optimizer (e.g., Adam).",
+    "During inference, forward-propagate new inputs through the trained network to obtain predictions."
+  ],
+  "assumptions": [
+    "Input data has a grid-like topology (e.g., images, spectrograms).",
+    "Local patterns are translation-invariant and can be captured by shared weights.",
+    "Sufficient labeled data exists to learn useful filters."
+  ],
+  "advantages": [
+    "Parameter sharing drastically reduces model size.",
+    "Built-in translation invariance via pooling.",
+    "Hierarchical feature learning from low-level edges to high-level concepts."
+  ],
+  "limitations": [
+    "Performance degrades on data lacking spatial locality (e.g., tabular data).",
+    "Large receptive fields require deep stacks or dilated convolutions, increasing training cost.",
+    "Sensitive to hyper-parameters such as kernel size, stride, and padding."
+  ],
+  "use_cases": [
+    "Image classification (e.g., ImageNet).",
+    "Object detection and segmentation (e.g., Faster R-CNN).",
+    "Medical image analysis (e.g., tumor detection).",
+    "Audio spectrogram classification (e.g., speech commands).",
+    "Video frame analysis (e.g., action recognition)."
+  ],
+  "mistakes": [
+    "Using too large a stride, causing loss of important details.",
+    "Neglecting proper padding, leading to shrinking feature maps unintentionally.",
+    "Forgetting to normalize inputs, which hampers convergence."
+  ],
+  "example": "Consider a 4×4 grayscale image X and a 2×2 kernel K:\nX=[[1,2,0,1],[0,1,3,2],[1,0,2,1],[2,1,0,0]]\nK=[[1,0],[0,-1]]\nNo padding, stride=1.\nConvolution results in a 3×3 feature map:\nY_{0,0}=1*1+2*0+0*0+1*(-1)=0\nY_{0,1}=2*1+0*0+1*0+3*(-1)=-1\nY_{0,2}=0*1+1*0+3*0+2*(-1)=-2\nY_{1,0}=0*1+1*0+1*0+0*(-1)=0\nY_{1,1}=1*1+3*0+0*0+2*(-1)=-1\nY_{1,2}=3*1+2*0+2*0+1*(-1)=2\nY_{2,0}=1*1+0*0+2*0+1*(-1)=0\nY_{2,1}=0*1+2*0+1*0+0*(-1)=0\nY_{2,2}=2*1+1*0+0*0+0*(-1)=2\nAfter applying ReLU, negative values become 0, yielding:\n[[0,0,0],[0,0,2],[0,0,2]]",
+  "code": "import torch\nimport torch.nn as nn\n\n# Simple CNN for 1-channel 8×8 input\nclass SimpleCNN(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.conv = nn.Conv2d(in_channels=1, out_channels=2, kernel_size=3, stride=1, padding=1)\n        self.pool = nn.MaxPool2d(2)\n        self.fc = nn.Linear(2*4*4, 10)  # 10 classes\n    def forward(self, x):\n        x = torch.relu(self.conv(x))\n        x = self.pool(x)\n        x = x.view(x.size(0), -1)\n        return self.fc(x)\n\nmodel = SimpleCNN()\nprint(model)\n# Dummy input\ninp = torch.randn(1,1,8,8)\nout = model(inp)\nprint('output shape', out.shape)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main purpose of a convolutional layer?",
+      "a": "To learn spatially local patterns by applying shared filters across the input."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do CNNs use pooling layers?",
+      "a": "Pooling reduces spatial resolution, providing translation invariance and lowering computational cost."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does padding affect the output size of a convolution?",
+      "a": "Padding adds zeros around the input, allowing the output to retain the same spatial dimensions when stride=1."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the difference between stride and dilation in convolutions.",
+      "a": "Stride determines the step size of the filter movement; dilation inserts gaps between kernel elements, enlarging the receptive field without increasing parameters."
+    },
+    {
+      "level": "advanced",
+      "q": "Why might you replace a large kernel (e.g., 7×7) with multiple stacked 3×3 kernels?",
+      "a": "Stacked 3×3 kernels have fewer parameters, introduce more non-linearities, and achieve the same receptive field with deeper representations."
+    },
+    {
+      "level": "advanced",
+      "q": "What is the effect of batch normalization after a convolutional layer during training?",
+      "a": "It stabilizes the distribution of activations, allowing higher learning rates and faster convergence while reducing internal covariate shift."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "If an input feature map is 32×32, kernel size 5×5, stride 1, and padding 0, what is the output width?",
+      "options": [
+        "28",
+        "27",
+        "30",
+        "26"
+      ],
+      "answer": 0,
+      "explanation": "Output = floor((32-5)/1)+1 = 28."
+    },
+    {
+      "q": "Which activation function is most commonly used after convolutional layers?",
+      "options": [
+        "Sigmoid",
+        "Tanh",
+        "ReLU",
+        "Leaky ReLU"
+      ],
+      "answer": 2,
+      "explanation": "ReLU is preferred because it mitigates vanishing gradients and is computationally cheap."
+    },
+    {
+      "q": "What does max-pooling with a 2×2 window and stride 2 do to the spatial dimensions?",
+      "options": [
+        "Halves both height and width",
+        "Doubles both height and width",
+        "Leaves dimensions unchanged",
+        "Reduces only height"
+      ],
+      "answer": 0,
+      "explanation": "A 2×2 window with stride 2 selects the maximum in each non-overlapping block, reducing each dimension by a factor of 2."
+    },
+    {
+      "q": "In a CNN, weight sharing primarily reduces:",
+      "options": [
+        "Training time",
+        "Number of parameters",
+        "Inference latency",
+        "Number of layers"
+      ],
+      "answer": 1,
+      "explanation": "All filters use the same weights across spatial locations, dramatically cutting the total parameter count."
+    },
+    {
+      "q": "Which of the following statements about dilated convolutions is true?",
+      "options": [
+        "They increase the number of parameters",
+        "They shrink the receptive field",
+        "They insert zeros between kernel elements",
+        "They require padding equal to kernel size"
+      ],
+      "answer": 2,
+      "explanation": "Dilated convolutions insert gaps (zeros) between kernel elements, expanding the receptive field without adding parameters."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

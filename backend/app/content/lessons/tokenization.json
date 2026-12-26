@@ -1,0 +1,144 @@
+{
+  "summary": "Tokenization splits raw text into smaller units called tokens, such as words or sub-words, enabling computers to process language.",
+  "why": "Without tokenization a model sees only a long string of characters, making it impossible to learn patterns at the word or phrase level. Tokenization creates the basic vocabulary that downstream models rely on for embedding, classification, translation, and more.",
+  "intuition": "Think of a sentence as a necklace of beads. Tokenization is like unhooking the necklace and laying each bead (word) out on a table so you can examine and count them individually.",
+  "math": [
+    {
+      "title": "Bag-of-Words vector",
+      "latex": "\\mathbf{x}=\\left[\\text{count}(t_1),\\dots,\\text{count}(t_V)\\right]",
+      "explanation": "For a fixed vocabulary of size V, each token t_i contributes its frequency to the corresponding entry of the vector."
+    },
+    {
+      "title": "Sub-word probability (BPE)",
+      "latex": "P(\\text{token}=w\\mid\\text{context})=\\frac{\\text{freq}(w,\\text{context})}{\\sum_{w'}\\text{freq}(w',\\text{context})}",
+      "explanation": "Byte-Pair Encoding treats each sub-word as a token and estimates its conditional probability from counts."
+    }
+  ],
+  "steps": [
+    "Collect raw text strings.",
+    "Choose a tokenization granularity (character, word, or sub-word).",
+    "Apply a tokenizer (e.g., whitespace split, regex, or BPE) to each string.",
+    "Optionally normalize tokens (lowercasing, stripping punctuation).",
+    "Map each token to an integer ID using a vocabulary.",
+    "(Optional) Pad or truncate sequences to a fixed length for batch processing."
+  ],
+  "assumptions": [
+    "Tokens are separated by whitespace or defined patterns.",
+    "Vocabulary size is manageable for the task.",
+    "Tokens preserve the semantic meaning needed for the downstream model."
+  ],
+  "advantages": [
+    "Simple and fast to compute.",
+    "Creates a discrete representation that many algorithms expect.",
+    "Works well for languages with clear word boundaries."
+  ],
+  "limitations": [
+    "Ignores morphological information in languages without spaces.",
+    "Fixed vocabularies cause out-of-vocabulary (OOV) problems.",
+    "Sub-word methods add complexity and may split meaningful words."
+  ],
+  "use_cases": [
+    "Sentiment analysis",
+    "Machine translation",
+    "Information retrieval"
+  ],
+  "mistakes": [
+    "Using only whitespace split for languages like Chinese.",
+    "Forgetting to lowercase when case is irrelevant.",
+    "Discarding punctuation that carries sentiment (e.g., \"!\" or \"?\" )."
+  ],
+  "example": "Text: \"I love NLP!\"\\nStep 1: lower-case → \"i love nlp!\"\\nStep 2: split on whitespace → [\"i\",\"love\",\"nlp!\"]\\nStep 3: strip punctuation from tokens → [\"i\",\"love\",\"nlp\"]\\nResulting token list: [\"i\",\"love\",\"nlp\"] (3 tokens).",
+  "code": "import re\ntext = \"I love NLP!\"\n# 1. lower-case\ntext = text.lower()\n# 2. split on whitespace\ntokens = text.split()\n# 3. remove punctuation using regex\ntokens = [re.sub(r\"[!?.]\", \"\", t) for t in tokens]\nprint(tokens)  # ['i', 'love', 'nlp']",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is tokenization in NLP?",
+      "a": "The process of breaking a text string into smaller units called tokens, such as words or sub-words."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we need a vocabulary after tokenization?",
+      "a": "A vocabulary maps each unique token to a numeric ID that models can ingest as input."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the difference between word-level and sub-word tokenization.",
+      "a": "Word-level treats each whitespace-separated word as a token, while sub-word methods (e.g., BPE, WordPiece) break rare or unknown words into smaller frequent pieces, reducing OOV rates."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does Byte-Pair Encoding create new tokens?",
+      "a": "BPE iteratively merges the most frequent pair of adjacent symbols in the corpus, adding the merged pair to the vocabulary as a new sub-word token."
+    },
+    {
+      "level": "advanced",
+      "q": "What are the trade-offs of using a character-level tokenizer for language modeling?",
+      "a": "Character tokenizers eliminate OOV issues and capture morphological patterns, but they produce much longer sequences, increasing computational cost and making learning longer-range dependencies harder."
+    },
+    {
+      "level": "advanced",
+      "q": "How can tokenization affect the attention mechanism in Transformers?",
+      "a": "Longer token sequences increase the quadratic cost of self-attention; sub-word tokenization balances sequence length and semantic granularity, directly influencing memory and speed."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which tokenizer is most appropriate for Chinese text?",
+      "options": [
+        "Whitespace split",
+        "Byte-Pair Encoding",
+        "Character-level tokenizer",
+        "WordPiece"
+      ],
+      "answer": 2,
+      "explanation": "Chinese does not use spaces between words, so a character-level tokenizer reliably separates characters."
+    },
+    {
+      "q": "What is the main purpose of building a vocabulary after tokenization?",
+      "options": [
+        "To store word definitions",
+        "To map tokens to integer IDs",
+        "To remove stop words",
+        "To perform stemming"
+      ],
+      "answer": 1,
+      "explanation": "A vocabulary provides a lookup table from each unique token to a numeric index used by models."
+    },
+    {
+      "q": "In BPE, what triggers the creation of a new token?",
+      "options": [
+        "When a word appears more than once",
+        "When two adjacent symbols are the most frequent pair",
+        "When a token exceeds a length limit",
+        "When a token is a stop word"
+      ],
+      "answer": 0,
+      "explanation": "BPE merges the most frequent adjacent symbol pair at each iteration, adding the merged pair as a new token."
+    },
+    {
+      "q": "Which of the following is a limitation of simple whitespace tokenization?",
+      "options": [
+        "It handles punctuation well",
+        "It works for all languages",
+        "It cannot split words in languages without spaces",
+        "It reduces OOV rate"
+      ],
+      "answer": 2,
+      "explanation": "Languages like Chinese or Japanese lack spaces, so whitespace tokenization fails to separate words."
+    },
+    {
+      "q": "What effect does lower-casing tokens have on a model’s vocabulary size?",
+      "options": [
+        "Increases it",
+        "Decreases it",
+        "Leaves it unchanged",
+        "Randomizes it"
+      ],
+      "answer": 1,
+      "explanation": "Lower-casing merges tokens that differ only by case, thus reducing the total number of unique tokens."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

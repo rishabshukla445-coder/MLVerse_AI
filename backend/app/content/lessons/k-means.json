@@ -1,0 +1,141 @@
+{
+  "summary": "K-means groups unlabeled data into k clusters by repeatedly assigning points to the nearest centroid and moving each centroid to the mean of its points.",
+  "why": "When you have no labels, clustering reveals structure such as customer segments or similar documents.",
+  "intuition": "Drop k markers (centroids) into the data. Every point joins the nearest marker. Move each marker to the centre of its group. Repeat until the markers stop moving.",
+  "math": [
+    {
+      "title": "Objective (inertia)",
+      "latex": "J = \\sum_{j=1}^{k}\\sum_{x_i \\in C_j} \\lVert x_i - \\mu_j \\rVert^2",
+      "explanation": "Total squared distance between each point and its cluster centre. K-means lowers J at every iteration."
+    },
+    {
+      "title": "Assignment step",
+      "latex": "c_i = \\arg\\min_j \\lVert x_i - \\mu_j \\rVert^2",
+      "explanation": "Each point goes to the nearest centroid."
+    },
+    {
+      "title": "Update step",
+      "latex": "\\mu_j = \\frac{1}{|C_j|}\\sum_{x_i \\in C_j} x_i",
+      "explanation": "Each centroid moves to the mean of the points assigned to it."
+    },
+    {
+      "title": "Silhouette score",
+      "latex": "s = \\frac{b - a}{\\max(a, b)}",
+      "explanation": "a is the mean distance to points in the same cluster and b is the mean distance to the nearest other cluster. Values near 1 mean well-separated clusters."
+    }
+  ],
+  "steps": [
+    "Choose k.",
+    "Initialise k centroids (k-means++ spreads them out).",
+    "Assign every point to its nearest centroid.",
+    "Recompute each centroid as the mean of its points.",
+    "Repeat the last two steps until assignments stop changing."
+  ],
+  "assumptions": [
+    "Clusters are roughly round and similar in size.",
+    "Features are on comparable scales.",
+    "You can choose a sensible k."
+  ],
+  "advantages": [
+    "Simple and fast on large data.",
+    "Easy to interpret centroids."
+  ],
+  "limitations": [
+    "Must choose k in advance.",
+    "Sensitive to initialisation and outliers.",
+    "Struggles with non-spherical clusters."
+  ],
+  "use_cases": [
+    "Customer segmentation.",
+    "Image colour quantisation.",
+    "Grouping similar documents."
+  ],
+  "example": "Points 1, 2, 3 and 10, 11, 12 with k = 2 and starting centroids 1 and 12: the first pass puts 1, 2, 3 with centroid 1 and 10, 11, 12 with centroid 12. The updated centroids are 2 and 11, and nothing changes after that.",
+  "code": "from sklearn.cluster import KMeans\nfrom sklearn.datasets import make_blobs\nfrom sklearn.metrics import silhouette_score\n\nX, _ = make_blobs(n_samples=300, centers=3, random_state=42)\nfor k in range(2, 6):\n    km = KMeans(n_clusters=k, n_init=10, random_state=42).fit(X)\n    print(k, 'inertia', round(km.inertia_, 1), 'silhouette', round(silhouette_score(X, km.labels_), 3))",
+  "mistakes": [
+    "Not scaling features, so one feature dominates the distance.",
+    "Picking k without checking inertia or silhouette.",
+    "Treating cluster numbers as meaningful labels."
+  ],
+  "visualizer": "kmeans",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "Is k-means supervised or unsupervised?",
+      "a": "Unsupervised. It uses no target labels."
+    },
+    {
+      "level": "intermediate",
+      "q": "How do you choose k?",
+      "a": "Use the elbow method on inertia, the silhouette score, and domain knowledge about how many groups are useful."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why does initialisation matter?",
+      "a": "K-means only finds a local minimum. k-means++ and several restarts (n_init) reduce the chance of a poor result."
+    },
+    {
+      "level": "advanced",
+      "q": "Does k-means always converge?",
+      "a": "Yes, to a local minimum, because each step cannot increase the objective J and there are finitely many assignments. It is not guaranteed to be the global minimum."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the primary objective of the K-Means algorithm?",
+      "options": [
+        "To maximize the distance between clusters",
+        "To minimize the sum of squared distances between points and their assigned centroids",
+        "To find the convex hull of the data",
+        "To reduce dimensionality of the dataset"
+      ],
+      "answer": 1,
+      "explanation": "K-Means aims to minimize the within-cluster sum of squared distances (inertia), i.e., the sum of squared distances from each point to its cluster centroid."
+    },
+    {
+      "q": "During the K-Means iteration, after assigning points to the nearest centroids, what is the next step?",
+      "options": [
+        "Reassign each point to a random centroid",
+        "Remove outliers from each cluster",
+        "Recompute each centroid as the mean of its assigned points",
+        "Increase the number of clusters by one"
+      ],
+      "answer": 2,
+      "explanation": "Once points are assigned, the algorithm updates each centroid to be the arithmetic mean of all points currently assigned to that cluster."
+    },
+    {
+      "q": "Which of the following statements about the choice of \\(k\\) (the number of clusters) is true?",
+      "options": [
+        "The optimal \\(k\\) can always be determined analytically from the data",
+        "A larger \\(k\\) always yields better clustering performance",
+        "The elbow method is a heuristic to help select \\(k\\)",
+        "K-Means automatically adjusts \\(k\\) during training"
+      ],
+      "answer": 2,
+      "explanation": "The elbow method plots inertia versus \\(k\\) and looks for a point where the decrease sharply slows, providing a heuristic for choosing \\(k\\)."
+    },
+    {
+      "q": "If two centroids become identical during K-Means execution, what is a common remedy?",
+      "options": [
+        "Terminate the algorithm immediately",
+        "Randomly reinitialize one of the duplicate centroids",
+        "Merge the two clusters into one",
+        "Increase the learning rate"
+      ],
+      "answer": 1,
+      "explanation": "When centroids coincide, the algorithm typically reinitializes one of them (often to a random data point) to avoid empty clusters."
+    },
+    {
+      "q": "Which distance metric is most commonly used in the standard K-Means algorithm?",
+      "options": [
+        "Manhattan distance",
+        "Cosine similarity",
+        "Euclidean distance",
+        "Mahalanobis distance"
+      ],
+      "answer": 2,
+      "explanation": "Standard K-Means uses Euclidean distance because the centroid update step (mean) is the minimizer of squared Euclidean distances."
+    }
+  ],
+  "explorer": "kmeans"
+}

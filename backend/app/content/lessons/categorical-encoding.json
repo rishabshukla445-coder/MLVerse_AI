@@ -1,0 +1,151 @@
+{
+  "summary": "Categorical encoding transforms non-numeric features into numeric representations so that machine-learning models can process them.",
+  "why": "Most algorithms require numeric input and treat numbers as having an inherent order. Directly feeding raw categories can mislead models or cause errors, so proper encoding preserves information while respecting algorithmic assumptions.",
+  "intuition": "Think of a library where books are labeled by genre. To organize them on a shelf, you assign each genre a unique slot number; the numbers themselves don’t imply any hierarchy, they just let the librarian locate the right book quickly.",
+  "math": [
+    {
+      "title": "One-Hot Encoding Matrix",
+      "latex": "\\mathbf{X}_{\\text{one-hot}} = \\begin{bmatrix}1 & 0 & 0\\\\0 & 1 & 0\\\\0 & 0 & 1\\end{bmatrix}",
+      "explanation": "For a categorical variable with K distinct values, each observation becomes a K-dimensional binary vector with a single 1 indicating its category."
+    },
+    {
+      "title": "Target Encoding Expectation",
+      "latex": "\\hat{y}_{\\text{target}} = \\frac{\\sum_{i\\in C}\\,y_i}{|C|}",
+      "explanation": "The encoded value for category C is the mean of the target variable over training rows belonging to C, optionally smoothed to avoid over-fitting."
+    }
+  ],
+  "steps": [
+    "Identify categorical columns and decide which encoding method suits each (e.g., one-hot, ordinal, target).",
+    "If using one-hot, fit a OneHotEncoder to learn the unique categories and their order.",
+    "Transform the training data to obtain a numeric matrix; store the encoder for later use on validation/test sets.",
+    "For target encoding, compute the conditional mean of the target per category on the training split only.",
+    "Apply the learned mapping to replace each category with its numeric encoding, handling unseen categories with a default value or smoothing.",
+    "Optionally, drop one column from one-hot to avoid perfect multicollinearity (dummy-variable trap).",
+    "Scale or embed the resulting numeric features if required by the downstream model.",
+    "Validate that the encoded features improve model performance compared to raw categories."
+  ],
+  "assumptions": [
+    "Categories are discrete and finite.",
+    "No inherent ordinal relationship unless explicitly encoded.",
+    "Training data adequately represents each category.",
+    "Encoding learned on training data is applied unchanged to new data."
+  ],
+  "advantages": [
+    "Enables use of categorical data with any algorithm.",
+    "One-hot preserves full information without imposing order.",
+    "Target encoding can reduce dimensionality and capture label information.",
+    "Many libraries provide fast, reliable implementations."
+  ],
+  "limitations": [
+    "One-hot can explode dimensionality for high-cardinality features.",
+    "Target encoding may leak information if not properly cross-validated.",
+    "Ordinal encoding can mislead models if order is artificial.",
+    "Encoding must be consistent across train/validation/test splits."
+  ],
+  "use_cases": [
+    "Click-through-rate prediction with user/device IDs (high-cardinality target encoding).",
+    "Customer churn modeling with demographic categories (one-hot or ordinal).",
+    "Text classification where words are treated as categorical tokens (embedding after integer encoding).",
+    "Recommendation systems using item categories (binary matrix)."
+  ],
+  "mistakes": [
+    "Applying target encoding on the whole dataset before splitting, causing leakage.",
+    "Dropping too many one-hot columns and losing important variance.",
+    "Forgetting to handle unseen categories during inference.",
+    "Using ordinal encoding for purely nominal data."
+  ],
+  "example": "Suppose we have a feature Color with values [Red, Green, Blue, Green]. Using one-hot encoding: Red → [1,0,0], Green → [0,1,0], Blue → [0,0,1]. The transformed matrix is:\n[[1,0,0],[0,1,0],[0,0,1],[0,1,0]].",
+  "code": "import numpy as np\nfrom sklearn.preprocessing import OneHotEncoder\nX = np.array([['Red'],['Green'],['Blue'],['Green']])\nenc = OneHotEncoder(sparse=False, handle_unknown='ignore')\nX_enc = enc.fit_transform(X)\nprint('Categories:', enc.categories_)\nprint('Encoded matrix:\\n', X_enc)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the purpose of categorical encoding?",
+      "a": "To convert non-numeric categorical variables into numeric form that machine-learning models can process."
+    },
+    {
+      "level": "beginner",
+      "q": "Name two common encoding techniques.",
+      "a": "One-hot encoding and ordinal (label) encoding."
+    },
+    {
+      "level": "intermediate",
+      "q": "When would you prefer target encoding over one-hot?",
+      "a": "When the categorical feature has many levels and you want to reduce dimensionality while incorporating information about the target variable."
+    },
+    {
+      "level": "intermediate",
+      "q": "How can you avoid target leakage when using target encoding?",
+      "a": "Compute the encoding using only the training folds (e.g., via K-fold cross-validation) and apply the learned mapping to validation/test data."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the dummy-variable trap and how to prevent it.",
+      "a": "One-hot creates linearly dependent columns (their sum is constant). This can cause singular matrices in linear models. Drop one column per feature or use regularization to mitigate."
+    },
+    {
+      "level": "advanced",
+      "q": "What is smoothed target encoding and why is it useful?",
+      "a": "It blends the category’s target mean with the global mean, weighted by the category’s frequency, reducing variance for rare categories and preventing over-fitting."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which encoding method can cause a huge increase in feature dimensionality?",
+      "options": [
+        "Ordinal encoding",
+        "Label encoding",
+        "One-hot encoding",
+        "Binary encoding"
+      ],
+      "answer": 2,
+      "explanation": "One-hot creates one binary column per distinct category, leading to high dimensionality for many levels."
+    },
+    {
+      "q": "In one-hot encoding, what does the column sum represent?",
+      "options": [
+        "Number of observations",
+        "Number of unique categories",
+        "Frequency of each category",
+        "Mean of the target"
+      ],
+      "answer": 0,
+      "explanation": "Each column contains 1s for rows belonging to that category; summing the column counts how many observations have that category."
+    },
+    {
+      "q": "Which technique helps prevent target leakage in target encoding?",
+      "options": [
+        "Using the full dataset to compute means",
+        "Applying K-fold cross-validation",
+        "Dropping the encoded column",
+        "Encoding only numeric features"
+      ],
+      "answer": 1,
+      "explanation": "K-fold ensures the encoding for each fold is computed without using its own target values."
+    },
+    {
+      "q": "What is a common way to handle unseen categories at inference time for one-hot encoding?",
+      "options": [
+        "Raise an error",
+        "Map them to a zero vector",
+        "Create a new column on the fly",
+        "Replace with the most frequent category"
+      ],
+      "answer": 1,
+      "explanation": "Unseen categories are typically encoded as all zeros (or a designated \"unknown\" column) to avoid errors."
+    },
+    {
+      "q": "Why might ordinal encoding be inappropriate for a nominal feature like \"color\"?",
+      "options": [
+        "It creates too many columns",
+        "It imposes an artificial order",
+        "It cannot be used with tree models",
+        "It requires scaling"
+      ],
+      "answer": 1,
+      "explanation": "Ordinal encoding assigns integer ranks, implying an order that doesn't exist for nominal categories, potentially misleading the model."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

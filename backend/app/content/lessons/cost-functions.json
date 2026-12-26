@@ -1,0 +1,151 @@
+{
+  "summary": "Cost functions quantify the discrepancy between predicted and true values, guiding model learning and evaluation.",
+  "why": "They provide a concrete objective for optimization, allowing algorithms to adjust parameters to improve predictive performance and enabling comparison across models.",
+  "intuition": "Think of a cost function like a GPS navigation system: it constantly measures how far you are from the destination (the true value) and suggests the best direction (parameter update) to minimize that distance.",
+  "math": [
+    {
+      "title": "Mean Squared Error (MSE)",
+      "latex": "\\text{MSE}=\\frac{1}{n}\\sum_{i=1}^{n}(y_i-\\hat{y}_i)^2",
+      "explanation": "Averages the squared differences between actual targets \\(y_i\\) and predictions \\(\\hat{y}_i\\); penalizes larger errors more heavily."
+    },
+    {
+      "title": "Cross-Entropy Loss (Binary)",
+      "latex": "\\mathcal{L}= -\\frac{1}{n}\\sum_{i=1}^{n}\\big[ y_i\\log(\\hat{p}_i)+(1-y_i)\\log(1-\\hat{p}_i)\\big]",
+      "explanation": "Measures the dissimilarity between true binary labels and predicted probabilities; commonly used for classification."
+    },
+    {
+      "title": "Regularized Loss (L2)",
+      "latex": "\\mathcal{L}_{\\text{reg}}=\\mathcal{L}+\\lambda\\|\\mathbf{w}\\|_2^2",
+      "explanation": "Adds a penalty proportional to the squared magnitude of weights \\(\\mathbf{w}\\) to discourage over-fitting."
+    }
+  ],
+  "steps": [
+    "Choose an appropriate loss based on the problem type (regression, classification, etc.).",
+    "Define the loss mathematically and implement it as a function of model parameters and data.",
+    "Compute the loss on the training set to obtain a scalar error value.",
+    "Calculate gradients of the loss with respect to each parameter (analytically or via automatic differentiation).",
+    "Update parameters using an optimizer (e.g., gradient descent) with a chosen learning rate.",
+    "Iterate the forward-loss-backward-update cycle until convergence or stopping criteria are met.",
+    "Optionally monitor validation loss to detect over-fitting and adjust hyper-parameters.",
+    "If needed, add regularization terms to the loss to improve generalization."
+  ],
+  "assumptions": [
+    "Data are representative of the underlying distribution",
+    "Loss surface is differentiable (or sub-differentiable) for gradient-based methods",
+    "Training examples are independent and identically distributed"
+  ],
+  "advantages": [
+    "Provides a clear optimization target",
+    "Enables gradient-based learning",
+    "Facilitates model comparison via a common metric"
+  ],
+  "limitations": [
+    "May be sensitive to outliers (e.g., MSE)",
+    "Choosing the wrong loss can misguide learning",
+    "Non-convex losses can trap optimization in local minima"
+  ],
+  "use_cases": [
+    "Linear regression (MSE)",
+    "Logistic regression and neural network classification (cross-entropy)",
+    "Regularized models like Ridge regression (L2 loss)"
+  ],
+  "mistakes": [
+    "Using MSE for classification tasks",
+    "Omitting regularization when model capacity is high",
+    "Setting learning rate too high, causing divergence"
+  ],
+  "example": "Suppose we have three data points with true values y=[3,-1,2] and model predictions ŷ=[2,0,2]. MSE = (1/3)[(3-2)^2+(-1-0)^2+(2-2)^2] = (1/3)[1+1+0]=0.6667.",
+  "code": "import numpy as np\n\ny_true = np.array([3, -1, 2])\ny_pred = np.array([2, 0, 2])\nmse = np.mean((y_true - y_pred)**2)\nprint('MSE:', mse)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the purpose of a cost function in machine learning?",
+      "a": "It measures how far the model's predictions are from the true values, providing a quantity to minimize during training."
+    },
+    {
+      "level": "beginner",
+      "q": "Name a common cost function for regression tasks.",
+      "a": "Mean Squared Error (MSE)."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why might you add a regularization term to a loss function?",
+      "a": "To penalize large weights, reducing over-fitting and improving generalization."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does cross-entropy loss differ from MSE for classification?",
+      "a": "Cross-entropy operates on predicted probabilities and penalizes confident wrong predictions more heavily, while MSE treats class labels as numeric values."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how the choice of loss can affect gradient magnitude and training stability.",
+      "a": "Losses with steep curvature (e.g., squared loss on outliers) can produce large gradients causing unstable updates; smoother losses like Huber or cross-entropy often yield more stable gradients."
+    },
+    {
+      "level": "advanced",
+      "q": "In a deep network, how can you verify that your custom loss is correctly implemented?",
+      "a": "Compare analytical gradients with numerical approximations (finite differences) on a small batch to ensure they match within tolerance."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which loss is most appropriate for binary classification?",
+      "options": [
+        "Mean Squared Error",
+        "Hinge Loss",
+        "Cross-Entropy Loss",
+        "Absolute Error"
+      ],
+      "answer": 2,
+      "explanation": "Cross-entropy directly models probability outputs and is standard for binary classification."
+    },
+    {
+      "q": "What effect does L2 regularization have on the learned weights?",
+      "options": [
+        "Encourages sparsity",
+        "Shrinks all weights toward zero",
+        "Sets some weights exactly to zero",
+        "Increases model complexity"
+      ],
+      "answer": 1,
+      "explanation": "L2 adds a penalty proportional to the squared magnitude, pulling weights toward zero but not making them exactly zero."
+    },
+    {
+      "q": "If a dataset contains many outliers, which loss is more robust than MSE?",
+      "options": [
+        "Huber Loss",
+        "Cross-Entropy",
+        "Log-Cosh Loss",
+        "Mean Absolute Error"
+      ],
+      "answer": 0,
+      "explanation": "Huber loss behaves like MSE near zero error and like MAE for large errors, reducing outlier influence."
+    },
+    {
+      "q": "During training, the validation loss starts increasing while training loss keeps decreasing. This indicates:",
+      "options": [
+        "Underfitting",
+        "Good generalization",
+        "Overfitting",
+        "Learning rate too low"
+      ],
+      "answer": 2,
+      "explanation": "Training loss decreasing while validation loss rises is a classic sign of overfitting."
+    },
+    {
+      "q": "Which of the following statements about gradient descent is FALSE?",
+      "options": [
+        "It requires the loss to be differentiable",
+        "A smaller learning rate always speeds up convergence",
+        "It updates parameters in the opposite direction of the gradient",
+        "It can get stuck in local minima for non-convex losses"
+      ],
+      "answer": 1,
+      "explanation": "A smaller learning rate slows convergence; it does not guarantee faster training."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

@@ -1,0 +1,146 @@
+{
+  "summary": "Agent evaluation and guardrails ensure autonomous agents act safely, reliably, and align with intended goals, while providing mechanisms to detect and correct undesirable behavior.",
+  "why": "In advanced agentic AI, systems can make high-impact decisions autonomously. Without rigorous evaluation and guardrails, agents may drift, exploit loopholes, or cause unintended harm, undermining trust and deployment viability.",
+  "intuition": "Think of an autonomous car: the driver (agent) follows a route, but the car also constantly checks speed limits, road signs, and safety systems (guardrails) to avoid accidents. Similarly, AI agents need continuous checks and evaluation to stay on the right path.",
+  "math": [
+    {
+      "title": "Expected Return with Penalty",
+      "latex": "\\mathbb{E}[R]=\\sum_{t=0}^{T}\\gamma^{t}\\,r_t\\; -\\;\\lambda\\,\\sum_{t=0}^{T}\\gamma^{t}\\,p_t",
+      "explanation": "The usual discounted return \\(\\sum \\gamma^t r_t\\) is reduced by a penalty term \\(p_t\\) (e.g., rule violations) weighted by \\(\\lambda\\)."
+    },
+    {
+      "title": "Constraint Satisfaction Probability",
+      "latex": "P_{sat}=\\Pr\\bigl( g(s_t,a_t) \\le 0 \\bigr)",
+      "explanation": "Probability that a guardrail constraint function \\(g\\) is satisfied at each step."
+    }
+  ],
+  "steps": [
+    "Define performance metrics (reward, success rate) and safety constraints (guardrails).",
+    "Collect a validation suite of scenarios covering typical and edge-case situations.",
+    "Run the agent on each scenario, logging actions, rewards, and constraint violations.",
+    "Compute aggregate metrics: average return, violation rate, and constraint-satisfaction probability.",
+    "If violations exceed thresholds, trigger a remediation step (e.g., policy fine-tuning or rule-based override).",
+    "Deploy a runtime monitor that evaluates guardrail functions in real time and can intervene or abort the episode.",
+    "Periodically re-evaluate on new scenarios to detect distribution shift.",
+    "Update the guardrail set and retrain the agent as needed."
+  ],
+  "assumptions": [
+    "The environment model is sufficiently accurate for evaluation.",
+    "Constraints can be expressed as differentiable or rule-based functions.",
+    "Reward signals reflect true task objectives."
+  ],
+  "advantages": [
+    "Quantifies safety alongside performance.",
+    "Enables automated detection of policy drift.",
+    "Supports continuous deployment with runtime safeguards."
+  ],
+  "limitations": [
+    "Designing comprehensive guardrails is labor-intensive.",
+    "Over-constraining may degrade performance.",
+    "Evaluation may not cover all real-world edge cases."
+  ],
+  "use_cases": [
+    "Autonomous robotics in factories",
+    "Financial trading agents with regulatory limits",
+    "Conversational assistants that must avoid harmful content"
+  ],
+  "mistakes": [
+    "Ignoring rare but high-impact failure modes",
+    "Setting guardrail thresholds too lax or too strict",
+    "Evaluating only on training-distribution data"
+  ],
+  "example": "Consider a navigation agent with horizon T=3, discount \\(\\gamma=0.9\\). Rewards: r0=5, r1=2, r2=0. Penalties for crossing a no-go zone: p1=3 (only at step 1). With \\(\\lambda=0.5\\): Expected return = 5 + 0.9*2 + 0.9^2*0 - 0.5*(0.9*3) = 5 + 1.8 + 0 - 1.215 = 5.585.",
+  "code": "import numpy as np\n\ndef evaluate_agent(policy, env, guardrail, episodes=100):\n    total_ret, total_viol = 0.0, 0\n    for _ in range(episodes):\n        obs = env.reset()\n        done, gamma = False, 1.0\n        ep_ret, ep_viol = 0.0, 0\n        while not done:\n            act = policy(obs)\n            next_obs, reward, done, info = env.step(act)\n            penalty = guardrail(obs, act)\n            ep_ret += gamma * (reward - 0.5 * penalty)\n            ep_viol += int(penalty > 0)\n            gamma *= 0.9\n            obs = next_obs\n        total_ret += ep_ret\n        total_viol += ep_viol\n    return total_ret/episodes, total_viol/episodes\n\n# Dummy objects for illustration\nclass DummyEnv:\n    def reset(self): return np.zeros(3)\n    def step(self, a):\n        return np.zeros(3), 1.0, np.random.rand()<0.1, {}\n\ndef dummy_policy(obs): return np.random.randint(0,2)\n\ndef dummy_guardrail(obs, act):\n    return 3.0 if act==1 else 0.0\n\nprint(evaluate_agent(dummy_policy, DummyEnv(), dummy_guardrail))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is a guardrail in the context of autonomous agents?",
+      "a": "A rule or constraint that limits the agent’s actions to keep it safe or aligned with desired behavior."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we evaluate agents beyond just measuring reward?",
+      "a": "Because high reward does not guarantee the agent respects safety, ethics, or other non-performance requirements."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does a penalty term affect the expected return?",
+      "a": "It subtracts a weighted cost from the discounted sum of rewards, discouraging actions that violate constraints."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the purpose of a runtime monitor for guardrails?",
+      "a": "To check constraints in real time and intervene (e.g., block an action) before a violation occurs."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how constraint-satisfaction probability can be estimated from evaluation runs.",
+      "a": "By counting the fraction of steps (or episodes) where the guardrail function g(s,a) ≤ 0 holds, optionally weighted by the discount factor."
+    },
+    {
+      "level": "advanced",
+      "q": "What are the trade-offs when tightening guardrail thresholds?",
+      "a": "Stricter thresholds improve safety but may reduce the agent’s achievable reward or cause excessive interventions."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which term in the expected return formula captures safety violations?",
+      "options": [
+        "Reward r_t",
+        "Discount γ^t",
+        "Penalty p_t",
+        "Learning rate α"
+      ],
+      "answer": 2,
+      "explanation": "The penalty p_t is subtracted (often weighted) to penalize constraint violations."
+    },
+    {
+      "q": "If a guardrail is violated in 2 out of 10 evaluation episodes, the violation rate is:",
+      "options": [
+        "0.2",
+        "0.5",
+        "0.8",
+        "1.0"
+      ],
+      "answer": 0,
+      "explanation": "Violation rate = violations/episodes = 2/10 = 0.2."
+    },
+    {
+      "q": "What is a primary advantage of using a runtime monitor?",
+      "options": [
+        "Increases training speed",
+        "Eliminates need for offline evaluation",
+        "Provides real-time safety checks",
+        "Reduces model size"
+      ],
+      "answer": 2,
+      "explanation": "Runtime monitors evaluate constraints during execution, enabling immediate intervention."
+    },
+    {
+      "q": "Which of the following is a limitation of guardrails?",
+      "options": [
+        "They guarantee zero failures",
+        "They are cheap to design",
+        "They may over-constrain the policy",
+        "They improve reward automatically"
+      ],
+      "answer": 2,
+      "explanation": "Over-constraining can limit the agent’s performance."
+    },
+    {
+      "q": "During evaluation, a high constraint-satisfaction probability indicates:",
+      "options": [
+        "The agent is overfitting",
+        "The guardrails are too lax",
+        "The agent respects the constraints",
+        "The reward function is wrong"
+      ],
+      "answer": 2,
+      "explanation": "High probability means the agent frequently satisfies the guardrail conditions."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

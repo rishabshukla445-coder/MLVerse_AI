@@ -1,0 +1,149 @@
+{
+  "summary": "Boosting combines many weak learners sequentially to create a strong predictive model.",
+  "why": "By focusing successive models on the errors of their predecessors, boosting often achieves higher accuracy than single models, making it essential for competitive machine learning pipelines.",
+  "intuition": "Imagine polishing a rough stone: each pass with a finer grit removes more imperfections. Similarly, each weak learner in boosting smooths out the mistakes of the previous ones, gradually shaping a precise predictor.",
+  "math": [
+    {
+      "title": "Additive Model",
+      "latex": "F(x)=\\sum_{m=1}^{M}\\alpha_m h_m(x)",
+      "explanation": "The final boosted predictor is a weighted sum of weak learners $h_m$, each scaled by a coefficient $\\alpha_m$."
+    },
+    {
+      "title": "Gradient Boosting Objective",
+      "latex": "\\\\underset{\\\\{h_m\\\\}}{\\\\arg\\\\min}\\\\sum_{i=1}^{N}L\\\\big(y_i, F_{m-1}(x_i)+\\\\gamma_m h_m(x_i)\\\\big)",
+      "explanation": "At iteration $m$, we add a new learner $h_m$ that best reduces the loss $L$ evaluated on the current residuals."
+    },
+    {
+      "title": "Residuals as Pseudo-responses",
+      "latex": "r_i^{(m)}=-\\\\left[\\\\frac{\\\\partial L(y_i,F(x_i))}{\\\\partial F(x_i)}\\\\right]_{F=F_{m-1}}",
+      "explanation": "For differentiable loss, the negative gradient w.r.t. the current model serves as the target for the next weak learner."
+    }
+  ],
+  "steps": [
+    "Initialize the model with a constant prediction (e.g., mean of the target).",
+    "Compute the residuals (or negative gradients) of the current model on the training data.",
+    "Fit a weak learner (e.g., shallow tree) to these residuals.",
+    "Determine the optimal step size (learning rate) for this learner, often via line search.",
+    "Update the ensemble by adding the scaled learner to the existing model.",
+    "Repeat steps 2–5 for a predefined number of iterations or until performance stops improving."
+  ],
+  "assumptions": [
+    "Weak learners can achieve performance slightly better than random guessing.",
+    "Training data is representative of the test distribution.",
+    "Loss function is differentiable (for gradient boosting)."
+  ],
+  "advantages": [
+    "Often yields state-of-the-art accuracy.",
+    "Handles various loss functions (regression, classification).",
+    "Reduces bias and can improve variance when regularized."
+  ],
+  "limitations": [
+    "Sensitive to noisy data and outliers.",
+    "Can overfit if too many iterations or too complex weak learners are used.",
+    "Training is sequential, so less parallelizable than bagging."
+  ],
+  "use_cases": [
+    "Credit scoring and risk assessment.",
+    "Click-through-rate prediction in online advertising.",
+    "Structured data competitions (Kaggle) where tabular data dominates."
+  ],
+  "mistakes": [
+    "Using deep trees as weak learners, turning boosting into a high-variance model.",
+    "Setting learning rate too high, causing divergence.",
+    "Neglecting early stopping or validation monitoring."
+  ],
+  "example": "Suppose we have data points (x,y): (1,3), (2,5), (3,7). We use decision stumps as weak learners and a learning rate \\eta=0.5.\n1. Init model: F0 = mean(y)=5.\n2. Residuals: r = [ -2, 0, 2 ].\n3. Fit stump h1(x)= -2 for x<2, 2 otherwise.\n4. Update: F1 = F0 + 0.5*h1 => predictions [4,5,6].\n5. New residuals: r = [ -1, 0, 1 ].\n6. Fit stump h2(x)= -1 for x<2, 1 otherwise.\n7. Update: F2 = F1 + 0.5*h2 => final predictions [3.5,5,6.5].\nThe boosted model reduces error compared to the initial constant predictor.",
+  "code": "import numpy as np\nfrom sklearn.ensemble import GradientBoostingRegressor\nX = np.array([[1],[2],[3]])\ny = np.array([3,5,7])\nmodel = GradientBoostingRegressor(n_estimators=2,learning_rate=0.5,max_depth=1,random_state=0)\nmodel.fit(X,y)\nprint('Predictions:',model.predict(X))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main idea behind boosting?",
+      "a": "Boosting builds a strong model by sequentially adding weak learners that focus on the errors of the previous ones."
+    },
+    {
+      "level": "beginner",
+      "q": "Name a popular boosting algorithm.",
+      "a": "AdaBoost and Gradient Boosting are two widely used boosting algorithms."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does gradient boosting differ from AdaBoost?",
+      "a": "Gradient boosting fits each new learner to the negative gradient of the loss function, allowing arbitrary differentiable losses, while AdaBoost reweights samples based on classification errors."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why is a small learning rate often used in gradient boosting?",
+      "a": "A small learning rate shrinks each learner’s contribution, reducing overfitting and making the ensemble learn more slowly but more robustly."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the role of line search in gradient boosting.",
+      "a": "After fitting a learner to the pseudo-residuals, line search finds the optimal multiplier (step size) that minimizes the loss when the learner is added to the current model."
+    },
+    {
+      "level": "advanced",
+      "q": "What is the connection between boosting and functional gradient descent?",
+      "a": "Boosting can be viewed as performing gradient descent in function space: each iteration moves the current model in the direction of the negative functional gradient of the loss."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In AdaBoost, how are sample weights updated after a weak learner is added?",
+      "options": [
+        "Weights are increased for correctly classified samples",
+        "Weights are decreased for mis-classified samples",
+        "Weights are increased for mis-classified samples",
+        "Weights remain unchanged"
+      ],
+      "answer": 2,
+      "explanation": "AdaBoost increases the weights of mis-classified samples so the next learner focuses on them."
+    },
+    {
+      "q": "Which hyperparameter controls the contribution of each tree in Gradient Boosting?",
+      "options": [
+        "n_estimators",
+        "max_depth",
+        "learning_rate",
+        "subsample"
+      ],
+      "answer": 2,
+      "explanation": "The learning_rate (shrinkage) scales the output of each tree before adding it to the ensemble."
+    },
+    {
+      "q": "What is a common technique to prevent overfitting in boosting?",
+      "options": [
+        "Increasing max_depth",
+        "Using a larger learning rate",
+        "Early stopping on validation loss",
+        "Removing regularization"
+      ],
+      "answer": 2,
+      "explanation": "Early stopping monitors validation performance and halts training before the model overfits."
+    },
+    {
+      "q": "In gradient boosting, the residuals used as targets are:",
+      "options": [
+        "Actual target values",
+        "Predicted values from the previous model",
+        "Negative gradients of the loss",
+        "Random noise"
+      ],
+      "answer": 2,
+      "explanation": "Residuals are the negative gradients of the loss with respect to the current model’s predictions."
+    },
+    {
+      "q": "Which loss function is typically used for binary classification in gradient boosting?",
+      "options": [
+        "Mean squared error",
+        "Logistic loss (binary cross-entropy)",
+        "Huber loss",
+        "Poisson loss"
+      ],
+      "answer": 1,
+      "explanation": "Logistic loss (binary cross-entropy) aligns with the probabilistic interpretation of binary classification."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "adaboost",
+  "visualizer": null
+}

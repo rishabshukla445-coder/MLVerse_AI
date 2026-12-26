@@ -1,0 +1,154 @@
+{
+  "summary": "Artificial Neural Networks (ANNs) are computational models inspired by the brain that learn complex mappings from data through layered structures of interconnected neurons.",
+  "why": "ANNs power many modern AI applications—from image recognition to language translation—by automatically extracting hierarchical features, enabling systems to handle high-dimensional, unstructured data with minimal manual engineering.",
+  "intuition": "Think of an ANN like a team of chefs: each chef (neuron) receives ingredients (inputs), applies a simple recipe (activation), and passes the dish to the next station. Together, the multi-course meal (final output) emerges from many simple steps combined.",
+  "math": [
+    {
+      "title": "Neuron output",
+      "latex": "y = \\sigma\\left(\\sum_{i=1}^{n} w_i x_i + b\\right)",
+      "explanation": "Each neuron computes a weighted sum of its inputs plus a bias, then applies a non-linear activation function \\sigma (e.g., ReLU, sigmoid)."
+    },
+    {
+      "title": "Forward propagation for a layer",
+      "latex": "\\mathbf{a}^{(l)} = \\sigma\\left(\\mathbf{W}^{(l)}\\mathbf{a}^{(l-1)} + \\mathbf{b}^{(l)}\\right)",
+      "explanation": "The activation vector of layer l is obtained by multiplying the previous layer's activations by the weight matrix, adding the bias vector, and applying the activation element-wise."
+    },
+    {
+      "title": "Loss (Mean Squared Error)",
+      "latex": "\\mathcal{L}=\\frac{1}{m}\\sum_{j=1}^{m}\\left(\\hat{y}_j - y_j\\right)^2",
+      "explanation": "For regression tasks, the network’s predictions \\hat{y} are compared to true targets y using MSE, averaged over m training examples."
+    },
+    {
+      "title": "Gradient descent update",
+      "latex": "w \\leftarrow w - \\eta\\,\\frac{\\partial \\mathcal{L}}{\\partial w}",
+      "explanation": "Weights are adjusted opposite to the gradient of the loss with learning rate \\eta."
+    }
+  ],
+  "steps": [
+    "Initialize weights and biases (often small random numbers).",
+    "Feed an input vector forward through each layer, computing weighted sums and activations.",
+    "Compute the loss by comparing the network output to the true label.",
+    "Back-propagate the loss to obtain gradients of all weights and biases.",
+    "Update parameters using gradient descent or a variant (e.g., Adam).",
+    "Repeat forward-backward passes for many epochs until performance stabilizes."
+  ],
+  "assumptions": [
+    "Training data is representative of the problem domain.",
+    "Inputs are scaled/normalized for stable learning.",
+    "The chosen architecture can express the underlying function."
+  ],
+  "advantages": [
+    "Learns hierarchical feature representations automatically.",
+    "Works with raw high-dimensional data (images, text, audio).",
+    "Highly flexible: architecture can be tailored to many tasks."
+  ],
+  "limitations": [
+    "Requires large labeled datasets and significant compute.",
+    "Prone to overfitting without regularization.",
+    "Training can be unstable; hyper-parameter tuning is non-trivial."
+  ],
+  "use_cases": [
+    "Image classification (e.g., handwritten digit recognition).",
+    "Speech-to-text transcription.",
+    "Predicting house prices from tabular features."
+  ],
+  "mistakes": [
+    "Using too few hidden units, leading to under-fitting.",
+    "Neglecting data preprocessing, causing exploding/vanishing gradients.",
+    "Forgetting to shuffle data each epoch, biasing learning."
+  ],
+  "example": "Consider a tiny network with one input x, one hidden neuron h, and one output y. Use weights w1=0.5 (input→hidden), w2=1.0 (hidden→output), bias b1=0.0, b2=0.0, and ReLU activation. For input x=2: hidden pre-activation =0.5*2=1 → h=ReLU(1)=1; output =1.0*1=1. Predicted ŷ=1. If true y=1.5, MSE loss = (1-1.5)^2=0.25. Gradient w.r.t w2 = 2*(ŷ-y)*h = 2*(-0.5)*1 = -1. Update w2 (η=0.1): w2←1.0-0.1*(-1)=1.1. Similar steps apply to w1.",
+  "code": "import numpy as np\nfrom sklearn.neural_network import MLPRegressor\n# Simple regression: predict y = 2*x + 1\nX = np.array([[0],[1],[2],[3],[4]])\ny = 2*X.ravel() + 1\nmodel = MLPRegressor(hidden_layer_sizes=(5,), activation='relu',\n                     solver='adam', max_iter=500, random_state=42)\nmodel.fit(X, y)\nprint('Predictions:', model.predict([[5]]))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is a neuron in an artificial neural network?",
+      "a": "A computational unit that computes a weighted sum of its inputs, adds a bias, and applies a non-linear activation function."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we use activation functions?",
+      "a": "They introduce non-linearity, allowing the network to approximate complex, non-linear mappings."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the purpose of back-propagation.",
+      "a": "Back-propagation efficiently computes the gradient of the loss with respect to every weight by applying the chain rule layer-by-layer from output back to input."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the effect of using a very high learning rate?",
+      "a": "A high learning rate can cause the optimizer to overshoot minima, leading to divergence or unstable training."
+    },
+    {
+      "level": "advanced",
+      "q": "How does batch normalization improve training of deep networks?",
+      "a": "It normalizes layer inputs across a mini-batch, reducing internal covariate shift, which stabilizes gradients and allows higher learning rates."
+    },
+    {
+      "level": "advanced",
+      "q": "Compare L1 and L2 regularization in the context of neural networks.",
+      "a": "L1 adds the absolute value of weights to the loss, encouraging sparsity (many weights become zero). L2 adds the squared magnitude, discouraging large weights but keeping all parameters small."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which activation function outputs values in the range (0,1)?",
+      "options": [
+        "ReLU",
+        "tanh",
+        "sigmoid",
+        "Leaky ReLU"
+      ],
+      "answer": 2,
+      "explanation": "The sigmoid function σ(x)=1/(1+e^{-x}) maps any real input to (0,1)."
+    },
+    {
+      "q": "What does the term 'epoch' refer to in training?",
+      "options": [
+        "A single forward pass",
+        "A full pass over the training set",
+        "The number of hidden layers",
+        "The size of a mini-batch"
+      ],
+      "answer": 1,
+      "explanation": "One epoch means the model has seen every training example once."
+    },
+    {
+      "q": "Which optimizer adapts the learning rate for each parameter based on first and second moments?",
+      "options": [
+        "SGD",
+        "Adam",
+        "RMSprop",
+        "Adagrad"
+      ],
+      "answer": 1,
+      "explanation": "Adam computes adaptive learning rates using estimates of both the gradient mean (first moment) and variance (second moment)."
+    },
+    {
+      "q": "In a fully connected layer with 10 inputs and 5 neurons, how many weight parameters are there?",
+      "options": [
+        "50",
+        "55",
+        "45",
+        "60"
+      ],
+      "answer": 0,
+      "explanation": "Each of the 5 neurons has 10 weights, so 5×10=50. Biases are counted separately."
+    },
+    {
+      "q": "What problem does the vanishing gradient affect most?",
+      "options": [
+        "Shallow networks",
+        "Deep networks with sigmoid/tanh activations",
+        "Convolutional layers",
+        "Output layer"
+      ],
+      "answer": 1,
+      "explanation": "Sigmoid/tanh activations can cause gradients to shrink exponentially in deep networks, making learning slow or impossible."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

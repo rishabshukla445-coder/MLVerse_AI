@@ -1,0 +1,48 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local build specification (not for the repository)
+MLVerse_AI_Build_Specification.md
+MLVerse_AI_Kiro_Build_Specification.md
+memory.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Local databases, uploads and trained models
+*.db
+*.sqlite
+*.sqlite3
+backend/storage/
+backend/uploads/
+*.joblib
+*.pkl
+
+# Logs and temp files
+*.log
+*.tmp
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

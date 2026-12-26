@@ -1,0 +1,150 @@
+{
+  "summary": "t-SNE (t-distributed Stochastic Neighbor Embedding) is a non-linear technique that visualizes high-dimensional data in two or three dimensions while preserving local structure.",
+  "why": "It helps analysts see clusters, outliers, and relationships that are invisible in raw high-dimensional space, making exploratory data analysis and model debugging more intuitive.",
+  "intuition": "Imagine a crowded party where each person only knows a few nearby friends. t-SNE tries to rearrange the party on a small dance floor so that friends stay close together, even if the original room was huge.",
+  "math": [
+    {
+      "title": "Pairwise similarity in high-dimensional space",
+      "latex": "p_{ij}=\\frac{\\exp\\left(-\\|x_i-x_j\\|^2/2\\sigma_i^2\\right)}{\\sum_{k\\neq i}\\exp\\left(-\\|x_i-x_k\\|^2/2\\sigma_i^2\\right)}",
+      "explanation": "A symmetric joint probability that points i and j are neighbors, using a Gaussian kernel with bandwidth \\sigma_i chosen to match a perplexity."
+    },
+    {
+      "title": "Pairwise similarity in low-dimensional map",
+      "latex": "q_{ij}=\\frac{\\left(1+\\|y_i-y_j\\|^2\\right)^{-1}}{\\sum_{k\\neq l}\\left(1+\\|y_k-y_l\\|^2\\right)^{-1} }",
+      "explanation": "A Student-t distribution (one degree of freedom) gives heavy tails, allowing distant points to be modeled far apart."
+    },
+    {
+      "title": "Kullback-Leibler divergence loss",
+      "latex": "C=\\sum_{i}\\sum_{j}p_{ij}\\log\\frac{p_{ij}}{q_{ij}}",
+      "explanation": "t-SNE minimizes this KL divergence using gradient descent, pulling similar points together and pushing dissimilar points apart."
+    }
+  ],
+  "steps": [
+    "Compute pairwise Euclidean distances between all high-dimensional points.",
+    "Convert distances to conditional probabilities p_{j|i} using a Gaussian kernel; symmetrize to obtain p_{ij}.",
+    "Initialize low-dimensional points y_i (often with small Gaussian noise).",
+    "Compute low-dimensional similarities q_{ij} with a Student-t kernel.",
+    "Calculate the gradient of the KL divergence and update y_i via gradient descent (often with momentum).",
+    "Iterate until the cost stabilizes or a maximum number of iterations is reached.",
+    "Optionally exaggerate early p_{ij} values to improve global structure, then reduce the exaggeration."
+  ],
+  "assumptions": [
+    "Local neighborhoods are more important than global geometry.",
+    "Perplexity roughly reflects the number of effective nearest neighbors.",
+    "The data can be meaningfully represented in a low-dimensional manifold."
+  ],
+  "advantages": [
+    "Preserves local structure very well",
+    "Produces visually interpretable clusters",
+    "Handles non-linear relationships"
+  ],
+  "limitations": [
+    "Computationally O(N^2) memory/time for large N",
+    "Results can change with random seed and perplexity",
+    "Distances between clusters are not reliable"
+  ],
+  "use_cases": [
+    "Visualizing image embeddings from CNNs",
+    "Exploring word vectors or document embeddings",
+    "Inspecting high-dimensional sensor or genomics data"
+  ],
+  "mistakes": [
+    "Using t-SNE for quantitative distance measurement",
+    "Choosing perplexity without validation",
+    "Running too few iterations leading to unstable maps"
+  ],
+  "example": "Consider three 2-D points: x1=[0,0], x2=[1,0], x3=[0,10]. Using perplexity=2, the high-dimensional probabilities are roughly p12≈0.45, p13≈0.05, p23≈0.05. After initializing y’s near the origin and running gradient descent, t-SNE may place y1 and y2 close together (e.g., y1=[0,0], y2=[0.1,0]) and push y3 far away (y3=[5,5]), reflecting the strong similarity of x1 and x2 and the weak similarity to x3.",
+  "code": "import numpy as np\nfrom sklearn.manifold import TSNE\nimport matplotlib.pyplot as plt\n\n# simple high-dimensional data (5 points, 4 features)\nX = np.array([[0,0,0,0],\n              [1,0,0,0],\n              [0,1,0,0],\n              [0,0,1,0],\n              [0,0,0,1]])\n\ntsne = TSNE(n_components=2, perplexity=2, random_state=42)\nY = tsne.fit_transform(X)\n\nplt.scatter(Y[:,0], Y[:,1])\nfor i, txt in enumerate(range(len(X))):\n    plt.annotate(txt, (Y[i,0], Y[i,1]))\nplt.title('t-SNE of simple 4-D points')\nplt.show()",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does t-SNE aim to preserve when reducing dimensions?",
+      "a": "The local neighborhood relationships between points."
+    },
+    {
+      "level": "beginner",
+      "q": "Why does t-SNE use a Student-t distribution in the low-dimensional space?",
+      "a": "Its heavy tails allow distant points to be modeled far apart, reducing crowding."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does the perplexity parameter influence t-SNE?",
+      "a": "It sets the effective number of nearest neighbors considered when computing high-dimensional similarities."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the typical computational complexity of t-SNE with respect to the number of data points N?",
+      "a": "O(N^2) in both time and memory, though approximations can reduce it."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the purpose of early exaggeration in t-SNE optimization.",
+      "a": "It temporarily amplifies p_{ij} values to create larger forces that separate clusters, helping the algorithm escape poor local minima."
+    },
+    {
+      "level": "advanced",
+      "q": "Why is it inappropriate to interpret Euclidean distances between points in a t-SNE plot?",
+      "a": "Because t-SNE optimizes only relative similarities; global distances are not preserved and can be misleading."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In t-SNE, the high-dimensional similarity p_{ij} is computed using which kernel?",
+      "options": [
+        "Linear",
+        "Gaussian",
+        "Polynomial",
+        "Sigmoid"
+      ],
+      "answer": 1,
+      "explanation": "A Gaussian kernel converts distances to probabilities in the original space."
+    },
+    {
+      "q": "Which of the following is a common symptom of using too low a perplexity?",
+      "options": [
+        "Over-crowded clusters",
+        "Excessive separation of clusters",
+        "Random scatter of points",
+        "No convergence"
+      ],
+      "answer": 0,
+      "explanation": "Low perplexity forces the algorithm to consider very few neighbors, often merging distinct clusters."
+    },
+    {
+      "q": "What does early exaggeration do during the first iterations of t-SNE?",
+      "options": [
+        "Reduces learning rate",
+        "Increases p_{ij} values",
+        "Adds Gaussian noise to data",
+        "Projects data linearly"
+      ],
+      "answer": 1,
+      "explanation": "It multiplies p_{ij} by a factor (e.g., 4) to strengthen attractive forces early on."
+    },
+    {
+      "q": "Which statement about t-SNE output is true?",
+      "options": [
+        "Distances between clusters are meaningful",
+        "Global geometry is faithfully preserved",
+        "Only local relationships are reliable",
+        "The algorithm is deterministic without a seed"
+      ],
+      "answer": 2,
+      "explanation": "t-SNE reliably preserves local neighborhoods; global distances are not trustworthy."
+    },
+    {
+      "q": "If you have 100,000 data points, which variant of t-SNE is most practical?",
+      "options": [
+        "Standard t-SNE",
+        "Barnes-Hut t-SNE",
+        "Exact t-SNE",
+        "PCA followed by t-SNE"
+      ],
+      "answer": 1,
+      "explanation": "Barnes-Hut t-SNE approximates the gradient, reducing complexity to O(N log N) and handling larger datasets."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "tsne",
+  "visualizer": null
+}

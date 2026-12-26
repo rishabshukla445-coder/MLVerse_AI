@@ -1,0 +1,153 @@
+{
+  "summary": "Activation functions introduce non-linearity into neural networks, enabling them to model complex patterns beyond linear relationships.",
+  "why": "Without activation functions, stacked layers collapse into a single linear transformation, limiting the network's expressive power and preventing it from solving tasks like image recognition or language understanding.",
+  "intuition": "Think of a light dimmer switch: turning the knob (input) doesn’t just turn the light on or off, it smoothly adjusts brightness. Activation functions similarly modulate a neuron's output, deciding how much signal passes forward.",
+  "math": [
+    {
+      "title": "Sigmoid",
+      "latex": "\\sigma(x)=\\frac{1}{1+e^{-x}}",
+      "explanation": "Maps any real input to (0,1), useful for probabilities but suffers from vanishing gradients for large |x|."
+    },
+    {
+      "title": "ReLU",
+      "latex": "\\text{ReLU}(x)=\\max(0,\\,x)",
+      "explanation": "Outputs zero for negative inputs and identity for positives; simple and mitigates vanishing gradients."
+    },
+    {
+      "title": "Leaky ReLU",
+      "latex": "\\text{LeakyReLU}(x)=\\begin{cases}x & x\\ge 0\\\\ \\alpha x & x<0\\end{cases}",
+      "explanation": "Adds a small slope \\alpha (e.g., 0.01) for negative region to keep gradients alive."
+    },
+    {
+      "title": "Softmax",
+      "latex": "\\text{softmax}(z_i)=\\frac{e^{z_i}}{\\sum_j e^{z_j}}",
+      "explanation": "Converts a vector of logits into a probability distribution across classes."
+    }
+  ],
+  "steps": [
+    "Compute the linear combination z = w·x + b for a neuron.",
+    "Apply the chosen activation function f(z) to obtain the neuron's output a = f(z).",
+    "Pass a to the next layer as its input, repeating the linear-activation cycle.",
+    "During back-propagation, compute the derivative f'(z) to propagate gradients.",
+    "Update weights using gradient descent (or variant) with the gradients that include f'(z)."
+  ],
+  "assumptions": [
+    "Inputs are real-valued vectors.",
+    "Weights are differentiable parameters.",
+    "Training uses gradient-based optimization."
+  ],
+  "advantages": [
+    "Enables modeling of non-linear relationships.",
+    "Often improves convergence speed (e.g., ReLU).",
+    "Provides bounded outputs for probability interpretation (sigmoid, softmax)."
+  ],
+  "limitations": [
+    "Sigmoid can saturate causing vanishing gradients.",
+    "ReLU can die (output zero permanently) for large negative biases.",
+    "Choosing the right function may require empirical testing."
+  ],
+  "use_cases": [
+    "Binary classification output layer (sigmoid).",
+    "Hidden layers in CNNs and MLPs (ReLU/Leaky ReLU).",
+    "Multi-class classification output layer (softmax)."
+  ],
+  "mistakes": [
+    "Using sigmoid in deep hidden layers leading to slow training.",
+    "Forgetting to set a small negative slope for Leaky ReLU when dead neurons appear.",
+    "Applying softmax to a single-output regression task."
+  ],
+  "example": "Consider a single neuron with weight w=2, bias b=-1, input x=0.5. Linear output: z = 2*0.5 + (-1) = 0.0. Using ReLU: a = max(0,0)=0. Using Sigmoid: a = 1/(1+e^{0}) = 0.5. Using Leaky ReLU with \\alpha=0.01: a = 0.01*0 = 0.",
+  "code": "import torch\nimport torch.nn as nn\n\n# simple one-layer network with ReLU activation\nmodel = nn.Sequential(\n    nn.Linear(3, 2),\n    nn.ReLU()\n)\n\nx = torch.tensor([[0.2, -0.5, 1.0]])\noutput = model(x)\nprint(output)\n",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the purpose of an activation function in a neural network?",
+      "a": "It introduces non-linearity so the network can learn complex patterns."
+    },
+    {
+      "level": "beginner",
+      "q": "Name two commonly used activation functions.",
+      "a": "ReLU and sigmoid (also tanh, softmax, etc.)."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why can the sigmoid activation cause vanishing gradients?",
+      "a": "Its derivative is maximal at 0.25 and approaches 0 for large positive or negative inputs, shrinking gradients during back-propagation."
+    },
+    {
+      "level": "intermediate",
+      "q": "What problem does the Leaky ReLU address?",
+      "a": "It mitigates the “dying ReLU” problem by allowing a small, non-zero gradient for negative inputs."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how the softmax function relates to the cross-entropy loss in multi-class classification.",
+      "a": "Softmax converts logits to a probability distribution; cross-entropy then measures the negative log-likelihood of the true class, yielding a loss that is convex in the logits when combined with softmax."
+    },
+    {
+      "level": "advanced",
+      "q": "Derive the gradient of the ReLU activation with respect to its input and discuss its effect on back-propagation for negative inputs.",
+      "a": "ReLU'(x)=1 if x>0, else 0. For negative inputs the gradient is zero, so weights feeding those neurons receive no update, which can cause dead neurons if the bias remains negative."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which activation function outputs values in the range (0,1)?",
+      "options": [
+        "ReLU",
+        "Leaky ReLU",
+        "Sigmoid",
+        "Tanh"
+      ],
+      "answer": 2,
+      "explanation": "Sigmoid maps any real number to (0,1)."
+    },
+    {
+      "q": "What is a common issue when using ReLU in deep networks?",
+      "options": [
+        "Exploding gradients",
+        "Vanishing gradients",
+        "Dead neurons",
+        "Non-differentiability at 0"
+      ],
+      "answer": 2,
+      "explanation": "If a neuron’s input stays negative, ReLU outputs zero and its gradient is zero, causing the neuron to stop learning (dead neuron)."
+    },
+    {
+      "q": "Which activation is typically used in the final layer for multi-class classification?",
+      "options": [
+        "Sigmoid",
+        "Softmax",
+        "ReLU",
+        "Linear"
+      ],
+      "answer": 1,
+      "explanation": "Softmax converts logits into a probability distribution over classes."
+    },
+    {
+      "q": "Leaky ReLU differs from ReLU by:",
+      "options": [
+        "Having a slope >1 for positive inputs",
+        "Adding a small slope for negative inputs",
+        "Squashing output to (0,1)",
+        "Being non-monotonic"
+      ],
+      "answer": 1,
+      "explanation": "Leaky ReLU uses a small slope (e.g., 0.01) for negative inputs to keep gradients alive."
+    },
+    {
+      "q": "The derivative of the sigmoid function \\sigma(x) is:",
+      "options": [
+        "\\sigma(x)(1-\\sigma(x))",
+        "1-\\sigma(x)^2",
+        "\\sigma(x)",
+        "0"
+      ],
+      "answer": 0,
+      "explanation": "d/dx \\sigma(x)=\\sigma(x)(1-\\sigma(x))."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

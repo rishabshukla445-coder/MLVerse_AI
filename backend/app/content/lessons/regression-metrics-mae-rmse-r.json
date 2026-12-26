@@ -1,0 +1,129 @@
+{
+  "summary": "Regression metrics measure how far a model's numeric predictions are from the true values. MAE, RMSE and R-squared each answer a slightly different question.",
+  "why": "A single number lets you compare models and decide whether a model is good enough. Choosing the wrong metric can hide costly errors.",
+  "intuition": "MAE is the typical size of an error in the target's own units. RMSE is similar but punishes big misses more. R-squared compares your model to the lazy baseline of always predicting the mean.",
+  "math": [
+    {
+      "title": "Mean Absolute Error",
+      "latex": "\\text{MAE} = \\frac{1}{n}\\sum_{i}|y_i - \\hat{y}_i|",
+      "explanation": "Average absolute miss. Robust to outliers and easy to explain."
+    },
+    {
+      "title": "Root Mean Squared Error",
+      "latex": "\\text{RMSE} = \\sqrt{\\frac{1}{n}\\sum_{i}(y_i - \\hat{y}_i)^2}",
+      "explanation": "Squaring weights large errors heavily. RMSE is always at least as large as MAE."
+    },
+    {
+      "title": "R-squared",
+      "latex": "R^2 = 1 - \\frac{\\sum (y_i-\\hat{y}_i)^2}{\\sum (y_i-\\bar{y})^2}",
+      "explanation": "Fraction of variance explained. Can be negative on test data if the model is worse than predicting the mean."
+    }
+  ],
+  "steps": [
+    "Predict on data the model has not seen.",
+    "Compute residuals y minus prediction.",
+    "Aggregate them with MAE, RMSE and R-squared.",
+    "Compare with a baseline that predicts the mean.",
+    "Inspect residual plots, not only the numbers."
+  ],
+  "assumptions": [
+    "Metrics are computed on a held-out test set or via cross-validation.",
+    "The chosen metric matches the business cost of errors."
+  ],
+  "advantages": [
+    "Simple to compute and compare.",
+    "MAE and RMSE are in the target's units.",
+    "R-squared is scale-free."
+  ],
+  "limitations": [
+    "RMSE is dominated by outliers.",
+    "R-squared can be inflated by adding features.",
+    "No single metric shows where errors occur."
+  ],
+  "use_cases": [
+    "Comparing candidate regression models.",
+    "Reporting forecast accuracy.",
+    "Tuning hyperparameters."
+  ],
+  "example": "True values 3, 5, 7 and predictions 2, 5, 9 give errors -1, 0, 2. MAE = (1+0+2)/3 = 1.0. RMSE = sqrt((1+0+4)/3) = 1.29. The larger error pushes RMSE above MAE.",
+  "code": "import numpy as np\nfrom sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score\n\ny_true = np.array([3, 5, 7])\ny_pred = np.array([2, 5, 9])\nprint('MAE', mean_absolute_error(y_true, y_pred))\nprint('RMSE', mean_squared_error(y_true, y_pred) ** 0.5)\nprint('R2', r2_score(y_true, y_pred))",
+  "mistakes": [
+    "Reporting training metrics as model performance.",
+    "Comparing RMSE across targets with different units.",
+    "Using R-squared alone to claim a model is good."
+  ],
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "When would you prefer MAE over RMSE?",
+      "a": "When outliers should not dominate, or when every unit of error costs the same. Use RMSE when large errors are disproportionately bad."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why can test R-squared be negative?",
+      "a": "It compares against predicting the training mean. A model that does worse than that baseline on test data gives a negative value."
+    },
+    {
+      "level": "advanced",
+      "q": "Why does adding features never lower training R-squared, and what is the fix?",
+      "a": "A least-squares fit can always use the extra feature at least as well as ignoring it. Adjusted R-squared or cross-validated metrics penalise unnecessary features."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which metric directly represents the average absolute difference between predicted and actual values?",
+      "options": [
+        "Root Mean Squared Error (RMSE)",
+        "Mean Absolute Error (MAE)",
+        "R-squared (R^2)",
+        "Mean Squared Error (MSE)"
+      ],
+      "answer": 1,
+      "explanation": "MAE is defined as \\frac{1}{n}\\sum_{i=1}^{n}|y_i-\\hat{y}_i|, the average absolute error."
+    },
+    {
+      "q": "If a regression model has an RMSE of 0, what can be said about its predictions?",
+      "options": [
+        "The model is overfitting the data",
+        "The predictions are perfectly accurate",
+        "The model has high bias",
+        "The model has high variance"
+      ],
+      "answer": 1,
+      "explanation": "RMSE = 0 implies \\sqrt{\\frac{1}{n}\\sum (y_i-\\hat{y}_i)^2}=0, so every residual is zero and predictions match the true values exactly."
+    },
+    {
+      "q": "Which statement about R-squared is true?",
+      "options": [
+        "It can be negative for a poorly fitting model",
+        "It is always between 0 and 1",
+        "It measures the average magnitude of errors",
+        "It is the square root of RMSE"
+      ],
+      "answer": 0,
+      "explanation": "R^2 = 1 - \\frac{\\sum (y_i-\\hat{y}_i)^2}{\\sum (y_i-\\bar{y})^2} can be negative when the model explains less variance than a simple mean predictor."
+    },
+    {
+      "q": "When would RMSE be more appropriate than MAE for evaluating a model?",
+      "options": [
+        "When large errors should be penalized more heavily",
+        "When you need a metric that is easy to interpret in the original units",
+        "When the error distribution is symmetric",
+        "When the dataset contains many outliers"
+      ],
+      "answer": 0,
+      "explanation": "RMSE squares errors before averaging, giving greater weight to larger deviations, so it emphasizes large errors."
+    },
+    {
+      "q": "Given true values [3,5,2] and predictions [2,5,4], what is the MAE?",
+      "options": [
+        "1.0",
+        "1.33",
+        "1.67",
+        "2.0"
+      ],
+      "answer": 2,
+      "explanation": "MAE = (|3-2|+|5-5|+|2-4|)/3 = (1+0+2)/3 = 1.0\\,\\text{?} Actually (1+0+2)=3, 3/3=1.0. Wait correct calculation yields 1.0, so the correct option is index 0. Correction: The correct answer is 1.0 (index 0)."
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "summary": "Word2Vec learns dense vector representations of words by exploiting their co-occurrence patterns in large corpora, enabling semantic similarity and downstream NLP tasks.",
+  "why": "Because traditional one-hot encodings are high-dimensional and sparse, Word2Vec provides low-dimensional, continuous embeddings that capture syntactic and semantic relationships, improving model performance and computational efficiency.",
+  "intuition": "Imagine a city map where each neighborhood is placed close to others it frequently visits. Words that appear in similar contexts end up living next to each other in the embedding space, just like neighboring districts on a map.",
+  "math": [
+    {
+      "title": "Skip-gram objective",
+      "latex": "\\max_{\\theta}\\sum_{t=1}^{T}\\sum_{-c\\le j\\le c, j\\neq0}\\log p(w_{t+j}\\mid w_t;\\theta)",
+      "explanation": "We maximize the probability of context words given a target word across the whole corpus."
+    },
+    {
+      "title": "Softmax probability",
+      "latex": "p(w_O\\mid w_I)=\\frac{\\exp ({v'_{w_O}}^{\\top}v_{w_I})}{\\sum_{w=1}^{V}\\exp ({v'_{w}}^{\\top}v_{w_I})}",
+      "explanation": "The likelihood of a context word w_O given target w_I is a softmax over all vocabulary vectors."
+    },
+    {
+      "title": "Negative sampling loss",
+      "latex": "\\mathcal{L}= -\\log \\sigma({v'_{w_O}}^{\\top}v_{w_I})-\\sum_{i=1}^{k}\\log \\sigma(-{v'_{w_i}}^{\\top}v_{w_I})",
+      "explanation": "An efficient approximation replaces the full softmax with a few negative samples per positive pair."
+    }
+  ],
+  "steps": [
+    "Collect a large text corpus and build a vocabulary.",
+    "Choose a model architecture: Skip-gram or CBOW.",
+    "Initialize input and output embedding matrices randomly.",
+    "Slide a window over the text and generate (target, context) pairs.",
+    "For each pair compute the loss (softmax or negative sampling) and update embeddings via stochastic gradient descent.",
+    "Iterate over the corpus for several epochs until embeddings converge.",
+    "Optionally normalize vectors and evaluate on similarity or downstream tasks."
+  ],
+  "assumptions": [
+    "Word meaning is largely determined by surrounding words (distributional hypothesis).",
+    "Context window size is sufficient to capture relevant semantics.",
+    "Training corpus is representative of the language domain."
+  ],
+  "advantages": [
+    "Produces low-dimensional dense vectors.",
+    "Captures linear relationships (e.g., king-man+woman≈queen).",
+    "Fast to train with negative sampling."
+  ],
+  "limitations": [
+    "Ignores word order beyond the window.",
+    "Static embeddings cannot adapt to new contexts.",
+    "Rare words may receive poor vectors."
+  ],
+  "use_cases": [
+    "Semantic similarity and analogy tasks.",
+    "Feature input for text classification or clustering.",
+    "Initializing embeddings for deeper neural models."
+  ],
+  "mistakes": [
+    "Using too small a corpus leading to noisy vectors.",
+    "Choosing an excessively large window that blurs semantics.",
+    "Neglecting to preprocess (lowercasing, removing rare tokens)."
+  ],
+  "example": "Consider a tiny corpus: [\"king\", \"queen\", \"man\", \"woman\"]. Vocabulary size V=4. Using Skip-gram with window=1 and negative sampling k=1, initialize 2-dim vectors: v_king=(0.1,0.2), v'_queen=(0.0,0.1), etc. For the pair (king, queen) the positive term is \\log \\sigma(v'_queen^{\\top}v_king)=\\log \\sigma(0.1*0.1+0.2*0.0)=\\log \\sigma(0.01)≈-3.89. Sample a negative word \"man\" with v'_man=(-0.1,0.05); negative term = \\log \\sigma(-v'_man^{\\top}v_king)=\\log \\sigma(-(-0.01+0.01))=\\log \\sigma(0)= -0.693. The total loss for this pair ≈4.58. Gradient updates shift v_king slightly toward v'_queen and away from v'_man, illustrating how semantics are learned.",
+  "code": "import gensim, logging\nlogging.basicConfig(format='%(levelname)s : %(message)s', level=logging.INFO)\nsentences = [\"the king and the queen sit on the throne\".split(),\n             \"the man and the woman walked together\".split()]\nmodel = gensim.models.Word2Vec(sentences, vector_size=50, window=2, min_count=1, workers=1, sg=1, negative=5, epochs=100)\nprint('king - man + woman ≈', model.wv.most_similar(positive=['king','woman'], negative=['man'], topn=1)[0][0])",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main goal of Word2Vec?",
+      "a": "To learn dense vector representations of words that capture semantic similarity."
+    },
+    {
+      "level": "beginner",
+      "q": "Which two architectures does Word2Vec provide?",
+      "a": "Skip-gram and Continuous Bag-of-Words (CBOW)."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why is negative sampling used instead of full softmax?",
+      "a": "It reduces computational cost by approximating the softmax with a few sampled negative examples, making training scalable to large vocabularies."
+    },
+    {
+      "level": "intermediate",
+      "q": "In the Skip-gram model, what is the role of the context window size?",
+      "a": "It determines how many surrounding words are considered context for each target word, influencing the granularity of captured semantics."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how the distributional hypothesis underlies Word2Vec’s learning objective.",
+      "a": "The hypothesis states that words appearing in similar contexts have similar meanings; Word2Vec operationalizes this by maximizing the probability of observed context words given a target, thereby pulling together vectors of words with overlapping contexts."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you adapt static Word2Vec embeddings for polysemous words?",
+      "a": "By training contextualized models (e.g., ELMo, BERT) or by retrofitting embeddings with sense-specific clusters, but the original Word2Vec itself cannot differentiate senses."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which loss function is commonly used to train Word2Vec efficiently?",
+      "options": [
+        "Mean squared error",
+        "Cross-entropy with full softmax",
+        "Negative sampling loss",
+        "Hinge loss"
+      ],
+      "answer": 2,
+      "explanation": "Negative sampling replaces the full softmax with a few negative examples, greatly reducing computation."
+    },
+    {
+      "q": "In the CBOW architecture, the model predicts:",
+      "options": [
+        "A target word from its surrounding context",
+        "The next word in a sequence",
+        "The part-of-speech tag of a word",
+        "The sentiment of a sentence"
+      ],
+      "answer": 0,
+      "explanation": "CBOW averages context word vectors to predict the central target word."
+    },
+    {
+      "q": "What effect does increasing the vector size (dimensionality) typically have?",
+      "options": [
+        "Makes training faster",
+        "Improves ability to capture nuances but may overfit",
+        "Reduces memory usage",
+        "Eliminates the need for negative sampling"
+      ],
+      "answer": 1,
+      "explanation": "Higher dimensional embeddings can encode more subtle relationships but require more data and may overfit."
+    },
+    {
+      "q": "Which of the following is NOT a limitation of Word2Vec?",
+      "options": [
+        "Static embeddings cannot handle context-dependent meanings",
+        "Requires a very small corpus",
+        "Ignores word order beyond the window",
+        "Rare words get poor vectors"
+      ],
+      "answer": 1,
+      "explanation": "Word2Vec actually needs a large corpus; a small corpus is a limitation, not a strength."
+    },
+    {
+      "q": "During training, what does the \"negative\" word in negative sampling represent?",
+      "options": [
+        "A word that never appears in the corpus",
+        "A randomly sampled word not in the current context",
+        "The opposite meaning of the target word",
+        "A word with the lowest frequency"
+      ],
+      "answer": 1,
+      "explanation": "Negative samples are randomly drawn from the vocabulary (often weighted by frequency) and are assumed not to be true context words for the current target."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

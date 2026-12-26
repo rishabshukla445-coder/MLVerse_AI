@@ -1,0 +1,148 @@
+{
+  "summary": "Naive Bayes is a simple probabilistic classifier that applies Bayes' theorem with strong (naïve) independence assumptions between features.",
+  "why": "It provides a fast, interpretable baseline for many text and categorical problems, often performing surprisingly well despite its simplicity, making it a valuable tool for quick prototyping and understanding data patterns.",
+  "intuition": "Imagine you are guessing the weather based on three independent clues: the sky color, the smell of the air, and the sound of birds. Even if each clue alone gives only a rough hint, combining their independent probabilities lets you make a surprisingly accurate prediction.",
+  "math": [
+    {
+      "title": "Bayes' theorem",
+      "latex": "P(C\\mid X)=\\frac{P(X\\mid C)\\,P(C)}{P(X)}",
+      "explanation": "The posterior probability of class C given features X is proportional to the likelihood of X under C times the prior probability of C."
+    },
+    {
+      "title": "Naïve independence",
+      "latex": "P(X\\mid C)=\\prod_{i=1}^{n}P(x_i\\mid C)",
+      "explanation": "Assumes each feature x_i is conditionally independent of the others given the class, allowing the joint likelihood to factor into a product."
+    },
+    {
+      "title": "Log-space decision rule",
+      "latex": "\\log P(C\\mid X) \\propto \\log P(C)+\\sum_{i=1}^{n}\\log P(x_i\\mid C)",
+      "explanation": "Taking logs turns products into sums, improving numerical stability and simplifying computation."
+    }
+  ],
+  "steps": [
+    "Collect a labeled training set of feature vectors and class labels.",
+    "Compute the prior probability for each class as the relative frequency of the class in the training data.",
+    "Estimate the likelihood P(x_i|C) for each feature value (or use Gaussian PDFs for continuous features).",
+    "For a new instance, calculate the log-posterior for each class using the prior and the product (sum of logs) of likelihoods.",
+    "Assign the instance to the class with the highest posterior probability."
+  ],
+  "assumptions": [
+    "Features are conditionally independent given the class",
+    "Features follow the assumed distribution (e.g., categorical or Gaussian)",
+    "Training data is representative of future data"
+  ],
+  "advantages": [
+    "Very fast to train and predict",
+    "Works well with high-dimensional sparse data (e.g., text)",
+    "Provides probabilistic outputs that are easy to interpret"
+  ],
+  "limitations": [
+    "Independence assumption is often violated, reducing accuracy",
+    "Zero probability problem for unseen feature values",
+    "Sensitive to how features are encoded"
+  ],
+  "use_cases": [
+    "Spam email detection",
+    "Sentiment analysis of short texts",
+    "Document topic classification"
+  ],
+  "mistakes": [
+    "Ignoring the need for Laplace smoothing leading to zero probabilities",
+    "Using raw frequencies for continuous features without checking distribution",
+    "Evaluating on data that shares the same preprocessing leaks information"
+  ],
+  "example": "Suppose we want to classify a short message as Spam (S) or Not Spam (N). Training data: \\nMessage 1: \"win money\" -> S \\nMessage 2: \"hello friend\" -> N \\nMessage 3: \"win prize\" -> S \\nVocabulary = {win, money, hello, friend, prize}. \\nPrior: P(S)=2/3, P(N)=1/3. \\nLikelihood (Laplace smoothed, α=1): \\nP(win|S)=(2+1)/(4+5)=3/9=0.333, P(money|S)=(1+1)/9=0.222, P(prize|S)=(1+1)/9=0.222, others=1/9≈0.111. \\nP(win|N)=1/9≈0.111, P(hello|N)=(1+1)/9=0.222, P(friend|N)=(1+1)/9=0.222, others=1/9. \\nClassify new message \"win prize\": \\nlog-posterior S = log(2/3)+log(0.333)+log(0.222) ≈ -0.405-1.099-1.504 = -3.008 \\nlog-posterior N = log(1/3)+log(0.111)+log(0.111) ≈ -1.099-2.197-2.197 = -5.493 \\nSince -3.008 > -5.493, predict Spam.",
+  "code": "import numpy as np\nfrom sklearn.naive_bayes import MultinomialNB\n# training data: 3 messages, vocabulary size 5\nX = np.array([[1,1,0,0,0],   # win,money\n              [0,0,1,1,0],   # hello,friend\n              [1,0,0,0,1]])  # win,prize\ny = np.array([1,0,1])  # 1=Spam, 0=Not Spam\nmodel = MultinomialNB(alpha=1.0)  # Laplace smoothing\nmodel.fit(X,y)\nnew = np.array([[1,0,0,0,1]])  # win,prize\nprint('Predicted class:', model.predict(new)[0])\nprint('Class probabilities:', model.predict_proba(new))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the core idea behind Naive Bayes?",
+      "a": "It applies Bayes' theorem assuming that features are independent given the class, turning classification into a product of simple probabilities."
+    },
+    {
+      "level": "beginner",
+      "q": "Why is Laplace smoothing used?",
+      "a": "To avoid zero probability for feature values that did not appear in the training set, by adding a small constant to all counts."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does the choice of feature distribution affect Naive Bayes?",
+      "a": "For categorical data we use Multinomial or Bernoulli models; for continuous data we often assume a Gaussian distribution, and mismatched assumptions can degrade performance."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain how you would handle continuous features without discretizing them.",
+      "a": "Model each feature with a Gaussian Naive Bayes, estimating mean and variance per class and using the Gaussian probability density function in the likelihood."
+    },
+    {
+      "level": "advanced",
+      "q": "What is the impact of violating the conditional independence assumption on the classifier’s calibration?",
+      "a": "The posterior probabilities become biased; the classifier may still rank classes correctly but its probability estimates are over-confident or under-confident."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you combine Naive Bayes with other models to improve performance?",
+      "a": "Use Naive Bayes as a feature generator or as part of an ensemble (e.g., stacking) where its probabilistic outputs feed into a more flexible model like a logistic regression."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In Naive Bayes, the term \"naïve\" refers to:",
+      "options": [
+        "Using a simple prior",
+        "Assuming feature independence given the class",
+        "Applying Laplace smoothing",
+        "Training on a small dataset"
+      ],
+      "answer": 1,
+      "explanation": "The classifier assumes that all features are conditionally independent given the class label."
+    },
+    {
+      "q": "Which variant of Naive Bayes is most appropriate for binary word occurrence data?",
+      "options": [
+        "Multinomial NB",
+        "Gaussian NB",
+        "Bernoulli NB",
+        "Complement NB"
+      ],
+      "answer": 2,
+      "explanation": "Bernoulli NB models binary/boolean features, indicating presence or absence of a word."
+    },
+    {
+      "q": "What does Laplace smoothing add to each feature count?",
+      "options": [
+        "Zero",
+        "One",
+        "The class prior",
+        "The total number of features"
+      ],
+      "answer": 0,
+      "explanation": "Laplace smoothing adds one (α=1) to every count to avoid zeros."
+    },
+    {
+      "q": "If a feature never appears in the training set for a class, its likelihood P(x|C) after Laplace smoothing with α=1 and V vocabulary size is:",
+      "options": [
+        "0",
+        "1/V",
+        "1/(N+V) where N is total count",
+        "α/V"
+      ],
+      "answer": 2,
+      "explanation": "With smoothing, P = (0+α)/(N+αV) = 1/(N+V)."
+    },
+    {
+      "q": "Which statement is true about Naive Bayes classifiers?",
+      "options": [
+        "They always outperform deep neural networks",
+        "They provide calibrated probability estimates out of the box",
+        "They are robust to irrelevant features",
+        "They require large amounts of data to train"
+      ],
+      "answer": 2,
+      "explanation": "Because each feature contributes independently, irrelevant features tend to cancel out, making NB relatively robust to noise."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "naive_bayes",
+  "visualizer": null
+}

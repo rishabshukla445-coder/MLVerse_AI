@@ -1,0 +1,156 @@
+{
+  "summary": "Batch Normalization (BatchNorm) stabilizes and accelerates deep network training by normalizing layer activations per mini-batch.",
+  "why": "During training, internal covariate shift causes each layer to constantly adapt to changing input distributions, slowing convergence. BatchNorm reduces this shift, allowing higher learning rates and smoother loss landscapes.",
+  "intuition": "Imagine a choir that constantly changes pitch; the conductor (BatchNorm) asks each singer to tune to a common reference before singing, so the overall harmony stays consistent regardless of individual variations.",
+  "math": [
+    {
+      "title": "Mean of a mini-batch",
+      "latex": "\\mu_{B}=\\frac{1}{m}\\sum_{i=1}^{m}x_i",
+      "explanation": "Compute the average activation over the m examples in the current batch."
+    },
+    {
+      "title": "Variance of a mini-batch",
+      "latex": "\\sigma_{B}^{2}=\\frac{1}{m}\\sum_{i=1}^{m}(x_i-\\mu_{B})^{2}",
+      "explanation": "Measure the spread of activations around the batch mean."
+    },
+    {
+      "title": "Normalization",
+      "latex": "\\hat{x}_i=\\frac{x_i-\\mu_{B}}{\\sqrt{\\sigma_{B}^{2}+\\epsilon}}",
+      "explanation": "Center and scale each activation; epsilon prevents division by zero."
+    },
+    {
+      "title": "Scale and shift",
+      "latex": "y_i=\\gamma\\hat{x}_i+\\beta",
+      "explanation": "Learnable parameters \\gamma (scale) and \\beta (shift) restore representational power."
+    }
+  ],
+  "steps": [
+    "Collect a mini-batch of activations from the layer to be normalized.",
+    "Compute the batch mean \\mu_{B} and variance \\sigma_{B}^{2}.",
+    "Normalize each activation using \\hat{x}_i = (x_i-\\mu_{B})/\\sqrt{\\sigma_{B}^{2}+\\epsilon}.",
+    "Apply learned scale \\gamma and shift \\beta to obtain the output y_i.",
+    "During back-propagation, propagate gradients through the normalization operations.",
+    "During inference, replace batch statistics with running averages accumulated during training.",
+    "Optionally, insert BatchNorm after the linear/conv operation and before the non-linearity."
+  ],
+  "assumptions": [
+    "Mini-batches are representative of the data distribution",
+    "Batch size is large enough for stable statistics",
+    "Training and inference data share similar statistics"
+  ],
+  "advantages": [
+    "Reduces internal covariate shift",
+    "Enables higher learning rates",
+    "Acts as a regularizer, often reducing need for dropout",
+    "Improves gradient flow in very deep nets"
+  ],
+  "limitations": [
+    "Performance degrades with very small batch sizes",
+    "Adds extra computation and memory overhead",
+    "Running-average estimation can be biased if data distribution shifts"
+  ],
+  "use_cases": [
+    "Training very deep CNNs (e.g., ResNet, DenseNet)",
+    "RNNs and Transformers where layer outputs vary widely",
+    "GAN generators where stable training is critical"
+  ],
+  "mistakes": [
+    "Using BatchNorm with batch size 1 (causes division by zero)",
+    "Forgetting to set model.eval() so inference still uses batch statistics",
+    "Sharing the same BatchNorm layer across unrelated sub-networks"
+  ],
+  "example": "Consider a batch of 4 activations: [2.0, 4.0, 6.0, 8.0].\nMean \\mu_B = (2+4+6+8)/4 = 5.\nVariance \\sigma_B^2 = [(2-5)^2+(4-5)^2+(6-5)^2+(8-5)^2]/4 = (9+1+1+9)/4 = 5.\nNormalize: \\hat{x} = [(2-5)/√(5+1e-5), (4-5)/√(5+1e-5), (6-5)/√(5+1e-5), (8-5)/√(5+1e-5)] ≈ [-1.34, -0.45, 0.45, 1.34].\nAssume \\gamma=1 and \\beta=0, final output = \\hat{x}.",
+  "code": "import torch\nimport torch.nn as nn\n\n# Simple linear layer with BatchNorm\nmodel = nn.Sequential(\n    nn.Linear(3, 3, bias=False),\n    nn.BatchNorm1d(3),\n    nn.ReLU()\n)\n\n# Dummy input (batch size 4)\nx = torch.tensor([[1.,2.,3.],[2.,3.,4.],[3.,4.,5.],[4.,5.,6.]])\noutput = model(x)\nprint('Output:', output)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What problem does Batch Normalization aim to solve?",
+      "a": "It reduces internal covariate shift by normalizing layer inputs within each mini-batch."
+    },
+    {
+      "level": "beginner",
+      "q": "Where is BatchNorm usually placed in a network architecture?",
+      "a": "After the linear/conv operation and before the non-linear activation."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why does BatchNorm allow higher learning rates?",
+      "a": "Because normalized activations keep the loss surface smoother, preventing exploding gradients when the learning rate is large."
+    },
+    {
+      "level": "intermediate",
+      "q": "During inference, which statistics are used by BatchNorm?",
+      "a": "Running averages of mean and variance accumulated during training, not the batch statistics."
+    },
+    {
+      "level": "advanced",
+      "q": "Derive the gradient of the loss with respect to the pre-normalization activation x_i.",
+      "a": "The gradient is \\frac{\\partial L}{\\partial x_i}=\\frac{1}{\\sqrt{\\sigma_B^2+\\epsilon}}\\left(\\frac{\\partial L}{\\partial \\hat{x}_i}\\gamma - \\frac{1}{m}\\sum_{j}\\frac{\\partial L}{\\partial \\hat{x}_j}\\gamma - \\hat{x}_i\\frac{1}{m}\\sum_{j}\\frac{\\partial L}{\\partial \\hat{x}_j}\\gamma\\hat{x}_j\\right)."
+    },
+    {
+      "level": "advanced",
+      "q": "How would you modify BatchNorm for recurrent networks where time-step statistics vary?",
+      "a": "Use Layer Normalization or apply BatchNorm separately per time step with shared statistics, or employ virtual batch normalization to keep consistent statistics across timesteps."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the purpose of the epsilon (ε) term in BatchNorm?",
+      "options": [
+        "To increase the learning rate",
+        "To prevent division by zero",
+        "To scale the output",
+        "To act as a regularizer"
+      ],
+      "answer": 1,
+      "explanation": "ε is added to the variance before the square root to avoid division by zero when variance is very small."
+    },
+    {
+      "q": "Which of the following statements is true during training?",
+      "options": [
+        "Running mean is updated using exponential moving average",
+        "Running variance is never updated",
+        "Batch statistics are ignored",
+        "Scale γ is fixed to 1"
+      ],
+      "answer": 0,
+      "explanation": "During training, BatchNorm updates running estimates of mean and variance with an exponential moving average."
+    },
+    {
+      "q": "When using a batch size of 1, BatchNorm tends to:",
+      "options": [
+        "Improve accuracy",
+        "Cause instability",
+        "Have no effect",
+        "Reduce model size"
+      ],
+      "answer": 1,
+      "explanation": "With batch size 1 the computed variance is zero, leading to noisy normalization and training instability."
+    },
+    {
+      "q": "In inference mode, BatchNorm uses:",
+      "options": [
+        "Current batch statistics",
+        "Running averages of training statistics",
+        "Randomly sampled statistics",
+        "No statistics at all"
+      ],
+      "answer": 1,
+      "explanation": "Inference relies on the running averages collected during training to produce deterministic outputs."
+    },
+    {
+      "q": "Which layer is most similar to BatchNorm but operates on features instead of batches?",
+      "options": [
+        "Dropout",
+        "Layer Normalization",
+        "MaxPooling",
+        "Embedding"
+      ],
+      "answer": 1,
+      "explanation": "Layer Normalization normalizes across the feature dimension for each sample, analogous to BatchNorm's batch-wise normalization."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

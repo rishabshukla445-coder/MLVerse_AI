@@ -1,0 +1,149 @@
+{
+  "summary": "Logistic regression predicts the probability that an example belongs to a class, then turns that probability into a class label with a threshold.",
+  "why": "Many real questions are yes or no: will a customer churn, is an email spam, is a tumour malignant. A linear model can output any number, so logistic regression squeezes the output into the range 0 to 1.",
+  "intuition": "Compute a weighted sum of the features just as in linear regression, then pass it through an S-shaped sigmoid curve. Large positive sums become probabilities near 1, large negative sums near 0, and zero maps to exactly 0.5.",
+  "math": [
+    {
+      "title": "Linear score",
+      "latex": "z = b_0 + b_1 x_1 + \\dots + b_p x_p",
+      "explanation": "The same weighted sum used in linear regression."
+    },
+    {
+      "title": "Sigmoid function",
+      "latex": "p = \\sigma(z) = \\frac{1}{1 + e^{-z}}",
+      "explanation": "Maps any real number into (0, 1), which we read as P(y = 1 | x)."
+    },
+    {
+      "title": "Log loss (binary cross-entropy)",
+      "latex": "J = -\\frac{1}{n}\\sum_{i=1}^{n}\\left[y_i \\log p_i + (1-y_i)\\log(1-p_i)\\right]",
+      "explanation": "Penalises confident wrong predictions heavily. There is no closed form, so it is minimised with gradient descent or similar solvers."
+    },
+    {
+      "title": "Odds and log-odds",
+      "latex": "\\log\\frac{p}{1-p} = z",
+      "explanation": "Each coefficient is the change in log-odds for a one-unit increase in that feature."
+    }
+  ],
+  "steps": [
+    "Initialise the coefficients.",
+    "Compute z for every example and convert it to a probability with the sigmoid.",
+    "Compute the log loss.",
+    "Compute the gradient of the loss with respect to the coefficients.",
+    "Update the coefficients with gradient descent.",
+    "Repeat until the loss stops improving, then pick a decision threshold (0.5 by default)."
+  ],
+  "assumptions": [
+    "Binary outcome (or multiclass via one-vs-rest or softmax).",
+    "Observations are independent.",
+    "Log-odds are a linear function of the features.",
+    "Little multicollinearity between features."
+  ],
+  "advantages": [
+    "Outputs calibrated-style probabilities.",
+    "Fast, simple and interpretable.",
+    "Works well as a baseline and with regularisation."
+  ],
+  "limitations": [
+    "Decision boundary is linear unless features are engineered.",
+    "Sensitive to unscaled features when regularised.",
+    "Can struggle with heavy class imbalance without threshold or weight tuning."
+  ],
+  "use_cases": [
+    "Spam detection.",
+    "Credit default prediction.",
+    "Medical diagnosis screening."
+  ],
+  "example": "A model gives z = -1.2 + 0.8 x for exam-study hours x. For x = 3, z = 1.2 and p = 1 / (1 + e^-1.2) = 0.77, so with a 0.5 threshold we predict pass.",
+  "code": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.metrics import classification_report\n\nX, y = load_breast_cancer(return_X_y=True)\nX_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)\n\nmodel = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))\nmodel.fit(X_tr, y_tr)\nprint(classification_report(y_te, model.predict(X_te)))",
+  "mistakes": [
+    "Treating it as a regression method because of its name.",
+    "Forgetting to scale features before regularised fitting.",
+    "Judging an imbalanced problem by accuracy alone."
+  ],
+  "visualizer": "classification-threshold",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "Why not use linear regression for classification?",
+      "a": "Linear regression can output values below 0 or above 1 and its squared loss is not suited to class labels. Logistic regression bounds the output as a probability."
+    },
+    {
+      "level": "beginner",
+      "q": "What does the sigmoid do?",
+      "a": "It maps any real-valued score to a number between 0 and 1 that can be read as a probability."
+    },
+    {
+      "level": "intermediate",
+      "q": "How do you interpret a coefficient?",
+      "a": "A one-unit increase in the feature changes the log-odds by the coefficient. Exponentiating gives the odds ratio."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does the threshold affect precision and recall?",
+      "a": "Raising the threshold makes the model predict positive less often, which usually increases precision and decreases recall. Lowering it does the opposite."
+    },
+    {
+      "level": "advanced",
+      "q": "Why is log loss used instead of squared error?",
+      "a": "With a sigmoid, squared error makes the loss non-convex and gives vanishing gradients for confident wrong predictions. Log loss is convex in the coefficients and comes from maximum likelihood."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does logistic regression model output for a given input?",
+      "options": [
+        "A binary class label",
+        "The probability of belonging to the positive class",
+        "The distance to the decision boundary",
+        "The raw feature vector"
+      ],
+      "answer": 1,
+      "explanation": "Logistic regression computes \\sigma(\\mathbf{w}^T\\mathbf{x}+b), which is the probability of the positive class."
+    },
+    {
+      "q": "Which function is used to convert the linear combination of features into a probability in logistic regression?",
+      "options": [
+        "ReLU",
+        "Sigmoid",
+        "Softmax",
+        "Tanh"
+      ],
+      "answer": 1,
+      "explanation": "The sigmoid function \\sigma(z)=\\frac{1}{1+e^{-z}} maps any real number to the interval (0,1), providing a probability."
+    },
+    {
+      "q": "If the decision threshold is set to 0.7, what class label is assigned when the model predicts a probability of 0.65?",
+      "options": [
+        "Positive class",
+        "Negative class",
+        "Uncertain – need more data",
+        "Both classes are assigned"
+      ],
+      "answer": 1,
+      "explanation": "With a threshold of 0.7, probabilities below 0.7 are classified as the negative class."
+    },
+    {
+      "q": "Which loss function is typically minimized when training a logistic regression model?",
+      "options": [
+        "Mean squared error",
+        "Hinge loss",
+        "Cross-entropy (log loss)",
+        "Absolute error"
+      ],
+      "answer": 2,
+      "explanation": "Logistic regression uses the binary cross-entropy loss \\ell(y,\\hat{p}) = -[y\\log\\hat{p}+(1-y)\\log(1-\\hat{p})]."
+    },
+    {
+      "q": "In logistic regression, increasing the regularization strength (larger \\lambda) generally leads to:",
+      "options": [
+        "Higher variance and lower bias",
+        "Lower variance and higher bias",
+        "Both variance and bias increase",
+        "No effect on bias or variance"
+      ],
+      "answer": 1,
+      "explanation": "Stronger regularization shrinks coefficients, reducing model complexity, which lowers variance but can increase bias."
+    }
+  ],
+  "explorer": "logistic_regression"
+}

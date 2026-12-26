@@ -1,0 +1,148 @@
+{
+  "summary": "Tool calling enables autonomous agents to invoke external APIs or functions during reasoning, extending their capabilities beyond static knowledge.",
+  "why": "In real-world deployments agents must act on dynamic data, perform calculations, or trigger actions. Tool calling bridges the gap between language understanding and concrete operations, making agents useful for tasks like booking, data retrieval, and real-time decision making.",
+  "intuition": "Imagine a personal assistant who not only answers questions from memory but also picks up the phone to call the bank for your balance when needed. The assistant’s knowledge is enhanced by the phone call—similarly, an AI agent augments its reasoning by calling external tools.",
+  "math": [
+    {
+      "title": "Probability of Successful Tool Call",
+      "latex": "P_{success}=\\prod_{i=1}^{n}p_i",
+      "explanation": "If an agent must make n sequential tool calls each succeeding with probability p_i, the overall success probability is the product of the individual probabilities."
+    },
+    {
+      "title": "Expected Cost of Tool Calls",
+      "latex": "E[C]=\\sum_{i=1}^{n}c_i\\,p_i",
+      "explanation": "Each tool call i incurs cost c_i when it succeeds with probability p_i; summing gives the expected total cost."
+    }
+  ],
+  "steps": [
+    "Agent receives user query.",
+    "Agent parses the query and decides whether a tool is needed based on intent detection.",
+    "Agent selects the appropriate tool and formats the required input parameters.",
+    "Agent invokes the tool via an API call and waits for the response.",
+    "Agent incorporates the tool's output into its reasoning and generates the final answer to the user."
+  ],
+  "assumptions": [
+    "Tools have well-defined APIs.",
+    "Network latency is bounded.",
+    "Tool responses are trustworthy.",
+    "Agent can serialize/deserialize data formats."
+  ],
+  "advantages": [
+    "Extends knowledge beyond training data",
+    "Enables real-time data access",
+    "Reduces hallucination by grounding answers",
+    "Modular and reusable functionality"
+  ],
+  "limitations": [
+    "Tool failures break the workflow",
+    "Security risks from uncontrolled calls",
+    "Latency can degrade user experience",
+    "Requires careful prompt engineering"
+  ],
+  "use_cases": [
+    "Fetching live stock prices",
+    "Scheduling meetings via calendar APIs",
+    "Performing unit conversions or calculations",
+    "Retrieving documents from a database"
+  ],
+  "mistakes": [
+    "Calling a tool when the answer is already known",
+    "Mismatching input schema",
+    "Ignoring tool error messages",
+    "Hard-coding tool names in prompts"
+  ],
+  "example": "User asks: \"What is the current temperature in Paris and convert it to Fahrenheit?\" 1. Agent detects need for a weather API tool. 2. Calls tool with city='Paris' → returns 18°C. 3. Agent applies conversion formula F = C*9/5 + 32 → 64.4°F. 4. Agent replies: \"Paris is currently 18°C, which is 64.4°F.\"",
+  "code": "import requests\n\ndef get_paris_temp_c():\n    # Example free API (replace with real key if needed)\n    resp = requests.get('https://api.open-meteo.com/v1/forecast',\n                        params={'latitude':48.8566,'longitude':2.3522,'current_weather':True})\n    data = resp.json()\n    return data['current_weather']['temperature']\n\ndef c_to_f(c):\n    return c*9/5 + 32\n\nc = get_paris_temp_c()\nprint(f'Paris: {c:.1f}°C = {c_to_f(c):.1f}°F')",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is tool calling in the context of AI agents?",
+      "a": "A mechanism that lets an agent invoke external functions or APIs to obtain data or perform actions during its reasoning."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we need tool calling instead of relying only on the model's internal knowledge?",
+      "a": "Because the model's knowledge is static and may be outdated; tools provide up-to-date information and concrete operations."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does an agent decide which tool to use for a given user request?",
+      "a": "It uses intent detection and schema matching, often via a prompt that lists available tools and asks the model to select the appropriate one based on the request."
+    },
+    {
+      "level": "intermediate",
+      "q": "What are common failure modes when an agent calls a tool?",
+      "a": "Network errors, mismatched input formats, unexpected response structures, and authentication failures."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how you would design a fallback strategy if a tool call fails.",
+      "a": "Implement a retry mechanism with exponential backoff, then a graceful degradation path such as informing the user, using a cached result, or switching to an alternative tool."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you mitigate security risks associated with tool calling?",
+      "a": "Validate and sandbox tool inputs/outputs, enforce least-privilege API keys, and use allow-list filtering to restrict which tools the agent may invoke."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which step comes immediately after the agent decides a tool is needed?",
+      "options": [
+        "Generate final answer",
+        "Select the appropriate tool and format inputs",
+        "Invoke the tool",
+        "Parse the user query"
+      ],
+      "answer": 1,
+      "explanation": "After deciding a tool is needed, the agent selects the tool and prepares its inputs before making the call."
+    },
+    {
+      "q": "What is the expected cost formula for n tool calls?",
+      "options": [
+        "E[C]=\\sum_{i=1}^{n}c_i",
+        "E[C]=\\prod_{i=1}^{n}c_i",
+        "E[C]=\\sum_{i=1}^{n}c_i\\,p_i",
+        "E[C]=\\prod_{i=1}^{n}p_i"
+      ],
+      "answer": 2,
+      "explanation": "Each call incurs cost c_i only when it succeeds with probability p_i, so the expected total cost sums c_i·p_i."
+    },
+    {
+      "q": "A major limitation of tool calling is:",
+      "options": [
+        "Extends knowledge beyond training data",
+        "Reduces hallucination",
+        "Introduces latency",
+        "Improves modularity"
+      ],
+      "answer": 2,
+      "explanation": "Latency can increase because the agent must wait for external API responses."
+    },
+    {
+      "q": "Which of the following is NOT a typical assumption for tool calling?",
+      "options": [
+        "Tools have well-defined APIs",
+        "Agent can serialize data",
+        "Network latency is bounded",
+        "Model weights are updated in real time"
+      ],
+      "answer": 3,
+      "explanation": "Model weight updates are unrelated to tool calling assumptions."
+    },
+    {
+      "q": "In the example, converting 18°C to Fahrenheit yields:",
+      "options": [
+        "64.4°F",
+        "64°F",
+        "65°F",
+        "63.2°F"
+      ],
+      "answer": 0,
+      "explanation": "Using F = C*9/5 + 32 gives 18*9/5 + 32 = 64.4°F."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

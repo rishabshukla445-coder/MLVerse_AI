@@ -1,0 +1,141 @@
+{
+  "summary": "PCA finds new axes (principal components) that capture the most variance in the data, so you can describe it with fewer dimensions.",
+  "why": "High-dimensional data is hard to visualise, slow to model and often redundant. PCA compresses it while keeping as much information as possible.",
+  "intuition": "Picture an elongated cloud of points. The direction along which the cloud is widest is the first principal component. The second is the widest direction perpendicular to the first, and so on. Projecting onto the first few keeps most of the spread.",
+  "math": [
+    {
+      "title": "Covariance matrix",
+      "latex": "\\Sigma = \\frac{1}{n-1} X^\\top X",
+      "explanation": "X is the data after subtracting each column mean."
+    },
+    {
+      "title": "Eigen decomposition",
+      "latex": "\\Sigma v_j = \\lambda_j v_j",
+      "explanation": "The eigenvectors v_j are the principal directions. The eigenvalues lambda_j are the variance along them."
+    },
+    {
+      "title": "Explained variance ratio",
+      "latex": "\\text{EVR}_j = \\frac{\\lambda_j}{\\sum_i \\lambda_i}",
+      "explanation": "The share of total variance captured by component j."
+    },
+    {
+      "title": "Projection",
+      "latex": "Z = X W_k",
+      "explanation": "W_k holds the top k eigenvectors as columns. Z is the reduced data."
+    }
+  ],
+  "steps": [
+    "Standardise the features so each has mean 0 and similar scale.",
+    "Compute the covariance matrix.",
+    "Compute its eigenvectors and eigenvalues.",
+    "Sort by eigenvalue and keep the top k.",
+    "Project the data onto those k directions."
+  ],
+  "assumptions": [
+    "Directions of high variance are the informative ones.",
+    "Relationships between features are roughly linear.",
+    "Features are scaled comparably."
+  ],
+  "advantages": [
+    "Removes correlated features.",
+    "Speeds up models and helps visualisation.",
+    "Can reduce noise."
+  ],
+  "limitations": [
+    "Components are hard to interpret.",
+    "Only linear structure.",
+    "Sensitive to feature scaling and outliers."
+  ],
+  "use_cases": [
+    "2D visualisation of high-dimensional data.",
+    "Preprocessing before clustering or regression.",
+    "Image compression."
+  ],
+  "example": "If the eigenvalues are 4.0, 1.0 and 0.2, the explained variance ratios are 77%, 19% and 4%. Keeping two components retains about 96% of the variance.",
+  "code": "from sklearn.datasets import load_iris\nfrom sklearn.decomposition import PCA\nfrom sklearn.preprocessing import StandardScaler\n\nX, y = load_iris(return_X_y=True)\nZ = PCA(n_components=2).fit(StandardScaler().fit_transform(X))\nprint('explained variance ratio:', Z.explained_variance_ratio_)",
+  "mistakes": [
+    "Applying PCA without scaling.",
+    "Fitting PCA on all data before the train/test split, which leaks information.",
+    "Assuming the top components are the most predictive of the target."
+  ],
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does PCA do?",
+      "a": "It rotates the data onto new orthogonal axes ordered by the variance they capture, so you can keep only the first few."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why standardise before PCA?",
+      "a": "PCA follows variance. A feature with a large numeric range would dominate the components regardless of importance."
+    },
+    {
+      "level": "intermediate",
+      "q": "How many components should I keep?",
+      "a": "Keep enough to reach a target cumulative explained variance such as 90-95%, or look for an elbow in the scree plot."
+    },
+    {
+      "level": "advanced",
+      "q": "How is PCA related to SVD?",
+      "a": "The right singular vectors of the centred data matrix are the principal directions, and the squared singular values divided by n-1 are the eigenvalues. Libraries use SVD for numerical stability."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the primary goal of Principal Component Analysis (PCA)?",
+      "options": [
+        "To maximize the number of dimensions",
+        "To minimize the reconstruction error by selecting a subset of original features",
+        "To find new orthogonal axes that capture the greatest variance in the data",
+        "To cluster data points into distinct groups"
+      ],
+      "answer": 2,
+      "explanation": "PCA seeks orthogonal directions (principal components) that explain the maximum variance, allowing dimensionality reduction while preserving most information."
+    },
+    {
+      "q": "In PCA, the first principal component is:",
+      "options": [
+        "Always aligned with the original first feature",
+        "The direction of smallest variance in the data",
+        "The eigenvector corresponding to the smallest eigenvalue of the covariance matrix",
+        "The eigenvector corresponding to the largest eigenvalue of the covariance matrix"
+      ],
+      "answer": 3,
+      "explanation": "The first principal component is the eigenvector associated with the largest eigenvalue of the covariance matrix, representing the direction of greatest variance."
+    },
+    {
+      "q": "Which of the following statements about the covariance matrix used in PCA is true?",
+      "options": [
+        "It is always diagonal regardless of the data distribution",
+        "Its eigenvectors are always parallel to the original coordinate axes",
+        "Its eigenvalues indicate the amount of variance captured by each principal component",
+        "It must be singular for PCA to work"
+      ],
+      "answer": 2,
+      "explanation": "The eigenvalues of the covariance matrix quantify how much variance each principal component captures; larger eigenvalues correspond to more variance."
+    },
+    {
+      "q": "If you retain only the first two principal components of a dataset that originally had 10 features, what is the effect on the data representation?",
+      "options": [
+        "The data is projected onto a 2-dimensional subspace that captures the most variance possible with two components",
+        "The original 10 features are discarded and replaced by two unrelated variables",
+        "The variance of the data increases because fewer dimensions are used",
+        "The reconstruction error becomes zero because two components are sufficient for any dataset"
+      ],
+      "answer": 0,
+      "explanation": "Keeping the first two PCs projects the data onto a 2-D subspace that maximizes captured variance among all possible 2-D projections."
+    },
+    {
+      "q": "Which preprocessing step is essential before applying PCA to a dataset with features on different scales?",
+      "options": [
+        "One-hot encoding of categorical variables",
+        "Standardizing each feature to have zero mean and unit variance",
+        "Adding random noise to the data",
+        "Removing all outliers"
+      ],
+      "answer": 1,
+      "explanation": "Standardization ensures that features contribute equally to the covariance matrix; otherwise, variables with larger scales dominate the principal components."
+    }
+  ],
+  "explorer": "pca"
+}

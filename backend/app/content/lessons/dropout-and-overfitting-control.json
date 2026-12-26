@@ -1,0 +1,151 @@
+{
+  "summary": "Dropout randomly deactivates neurons during training to prevent co-adaptation, acting as a powerful regularizer that reduces overfitting in deep networks.",
+  "why": "Deep models can memorize training data, especially when they have many parameters relative to the amount of data. Overfitting harms generalization, so techniques like dropout are essential to obtain robust models that perform well on unseen inputs.",
+  "intuition": "Imagine a choir where each singer sometimes steps out of the performance. The remaining singers must still produce a harmonious sound, forcing each voice to be strong and independent rather than relying on a specific partner. Dropout makes each neuron learn useful features on its own, not just in concert with a fixed set of peers.",
+  "math": [
+    {
+      "title": "Dropout mask",
+      "latex": "\\mathbf{m}^{(l)} \\sim \\text{Bernoulli}(p)",
+      "explanation": "For layer \\(l\\) a binary mask \\(\\mathbf{m}^{(l)}\\) is sampled where each entry is 1 with probability \\(p\\) (keep probability) and 0 otherwise."
+    },
+    {
+      "title": "Forward pass with dropout",
+      "latex": "\\tilde{\\mathbf{h}}^{(l)} = \\frac{1}{p}\\, (\\mathbf{h}^{(l)} \\odot \\mathbf{m}^{(l)})",
+      "explanation": "The activation \\(\\mathbf{h}^{(l)}\\) is element-wise multiplied by the mask and scaled by \\(1/p\\) so the expected activation stays unchanged."
+    },
+    {
+      "title": "Test-time inference",
+      "latex": "\\mathbf{h}^{(l)}_{\\text{test}} = \\mathbf{h}^{(l)}",
+      "explanation": "During inference the mask is omitted and no scaling is applied; the network uses the full set of neurons."
+    }
+  ],
+  "steps": [
+    "Initialize a neural network with desired architecture.",
+    "Choose a dropout keep probability \\(p\\) (commonly 0.5 for dense layers, 0.8 for convolutional layers).",
+    "During each training mini-batch, sample a new Bernoulli mask for every dropout layer.",
+    "Multiply the layer’s activations by the mask and scale by \\(1/p\\) to keep the activation magnitude consistent.",
+    "Perform back-propagation on the masked network and update weights.",
+    "Repeat for all epochs, sampling a fresh mask each iteration.",
+    "At inference time, disable dropout and use the full network without scaling.",
+    "Optionally fine-tune the keep probability based on validation performance."
+  ],
+  "assumptions": [
+    "Neurons are independent enough that random deactivation does not destroy essential information.",
+    "Training data is sufficiently large to benefit from regularization.",
+    "Dropout is applied after non-linearities (or before, consistently)."
+  ],
+  "advantages": [
+    "Reduces overfitting without needing extra data.",
+    "Acts as model averaging of exponentially many thinned networks.",
+    "Simple to implement and works with most architectures."
+  ],
+  "limitations": [
+    "Introduces noise that may slow convergence.",
+    "May be less effective for very small datasets where under-fitting is a risk.",
+    "Choosing the optimal keep probability can be dataset-specific."
+  ],
+  "use_cases": [
+    "Training deep CNNs for image classification where data augmentation is already used.",
+    "Regularizing large language models or transformer encoders.",
+    "Preventing overfitting in fully-connected layers of autoencoders."
+  ],
+  "mistakes": [
+    "Using dropout after batch-normalization without adjusting learning rate.",
+    "Setting keep probability too low, causing under-fitting.",
+    "Forgetting to disable dropout during evaluation, leading to degraded performance."
+  ],
+  "example": "Consider a single hidden layer with 4 neurons producing activations \\([0.2, 0.6, -0.1, 0.4]\\). With keep probability \\(p=0.5\\), a sampled mask might be \\([1,0,1,0]\\). After masking and scaling: \\([0.2/0.5, 0, -0.1/0.5, 0] = [0.4, 0, -0.2, 0]\\). The network back-propagates using these values, forcing each neuron to learn useful features even when its peers are dropped.",
+  "code": "import torch\nimport torch.nn as nn\n\nclass SimpleDropoutNet(nn.Module):\n    def __init__(self, input_dim=10, hidden_dim=8, output_dim=2, p=0.5):\n        super().__init__()\n        self.fc1 = nn.Linear(input_dim, hidden_dim)\n        self.dropout = nn.Dropout(p)  # keep probability = 1-p\n        self.fc2 = nn.Linear(hidden_dim, output_dim)\n        self.relu = nn.ReLU()\n\n    def forward(self, x):\n        x = self.relu(self.fc1(x))\n        x = self.dropout(x)  # active only during training\n        return self.fc2(x)\n\nmodel = SimpleDropoutNet()\ncriterion = nn.CrossEntropyLoss()\noptimizer = torch.optim.Adam(model.parameters(), lr=0.01)\n\n# dummy data\nx = torch.randn(5, 10)\ny = torch.tensor([0,1,0,1,0])\n\nmodel.train()\nfor epoch in range(100):\n    optimizer.zero_grad()\n    out = model(x)\n    loss = criterion(out, y)\n    loss.backward()\n    optimizer.step()\nprint('Training finished')",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main purpose of dropout in neural networks?",
+      "a": "To reduce overfitting by randomly disabling neurons during training."
+    },
+    {
+      "level": "beginner",
+      "q": "During inference, should dropout be active?",
+      "a": "No, dropout is turned off so all neurons contribute to the prediction."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why do we scale the activations by \\(1/p\\) when applying dropout?",
+      "a": "Scaling keeps the expected value of each activation unchanged between training and test time."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does dropout approximate model ensembling?",
+      "a": "Each dropout mask defines a thinned sub-network; training with many masks is equivalent to averaging predictions of exponentially many such sub-networks."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how dropout interacts with batch normalization and how to mitigate issues.",
+      "a": "BatchNorm computes statistics per mini-batch; dropout changes the activation distribution each step, causing noisy statistics. A common practice is to place dropout after BatchNorm or use a higher learning rate and longer training to compensate."
+    },
+    {
+      "level": "advanced",
+      "q": "Derive the variance of a neuron's output after applying dropout with keep probability \\(p\\) assuming the pre-dropout output has variance \\(\\sigma^2\\).",
+      "a": "If \\(z\\) has variance \\(\\sigma^2\\), after masking and scaling the output is \\(\\tilde{z}=\\frac{z\\cdot m}{p}\\) with \\(m\\sim\\text{Bernoulli}(p)\\). \\(\\mathbb{E}[\\tilde{z}]=\\mathbb{E}[z]\\). The variance is \\(\\text{Var}(\\tilde{z})=\\frac{1-p}{p}\\,\\mathbb{E}[z]^2+\\frac{1}{p}\\,\\sigma^2\\)."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which of the following best describes why dropout reduces overfitting?",
+      "options": [
+        "It adds L2 regularization to the loss",
+        "It forces each neuron to be useful on its own",
+        "It increases the model capacity",
+        "It reduces the learning rate automatically"
+      ],
+      "answer": 1,
+      "explanation": "Dropout forces neurons to learn robust features that do not rely on specific other neurons, thus reducing co-adaptation and overfitting."
+    },
+    {
+      "q": "If a dropout layer has keep probability \\(p=0.8\\), what is the probability that a given neuron is dropped in a training step?",
+      "options": [
+        "0.2",
+        "0.8",
+        "0.5",
+        "0.0"
+      ],
+      "answer": 0,
+      "explanation": "Drop probability = 1-p = 0.2."
+    },
+    {
+      "q": "During training, after applying dropout with keep probability \\(p\\), the activations are multiplied by which factor?",
+      "options": [
+        "\\(p\\)",
+        "\\(1-p\\)",
+        "\\(1/p\\)",
+        "\\(p/(1-p)\\)"
+      ],
+      "answer": 2,
+      "explanation": "Scaling by \\(1/p\\) keeps the expected activation magnitude unchanged."
+    },
+    {
+      "q": "Which placement of dropout is generally recommended when using batch normalization?",
+      "options": [
+        "Before BatchNorm",
+        "After BatchNorm",
+        "Both are equally good",
+        "Never use dropout with BatchNorm"
+      ],
+      "answer": 1,
+      "explanation": "Dropout after BatchNorm avoids corrupting the running statistics computed by BatchNorm."
+    },
+    {
+      "q": "In a network with two dropout layers (p=0.5 each), what is the probability that a specific neuron in the first layer and a specific neuron in the second layer are both kept in the same forward pass?",
+      "options": [
+        "0.25",
+        "0.5",
+        "0.75",
+        "1.0"
+      ],
+      "answer": 0,
+      "explanation": "Independently kept with probability 0.5 each, so joint probability = 0.5×0.5 = 0.25."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

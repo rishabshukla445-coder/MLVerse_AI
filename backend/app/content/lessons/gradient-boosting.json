@@ -1,0 +1,149 @@
+{
+  "summary": "Gradient Boosting builds an ensemble of weak learners sequentially, each correcting the errors of its predecessor, to produce a strong predictive model.",
+  "why": "It achieves high predictive accuracy by focusing on difficult examples, making it a go-to method for tabular data and winning many Kaggle competitions.",
+  "intuition": "Imagine polishing a rough statue: each sculptor adds fine details to improve the shape. Similarly, each weak learner adds refinements to reduce the overall error.",
+  "math": [
+    {
+      "title": "Additive Model",
+      "latex": "F(x)=\\sum_{m=1}^{M}\\gamma_m h_m(x)",
+      "explanation": "The final predictor is a weighted sum of the weak learners h_m."
+    },
+    {
+      "title": "Negative Gradient as Residual",
+      "latex": "r_{i}^{(m)}=-\\left[\\frac{\\partial L(y_i,F(x_i))}{\\partial F(x_i)}\\right]_{F=F_{m-1}}",
+      "explanation": "For differentiable loss L, the pseudo-residuals are the negative gradient of the loss w.r.t. the current model."
+    },
+    {
+      "title": "Update Rule",
+      "latex": "F_m(x)=F_{m-1}(x)+\\nu\\gamma_m h_m(x)",
+      "explanation": "After fitting h_m to the residuals, the model is updated with a learning rate \\nu (0<\\nu\\le1)."
+    }
+  ],
+  "steps": [
+    "Initialize the model with a constant prediction (e.g., mean of the target).",
+    "Compute the pseudo-residuals for each training example using the current model.",
+    "Fit a weak learner (usually a shallow tree) to these residuals.",
+    "Calculate the optimal leaf values (\\gamma) by minimizing the loss on the residuals.",
+    "Update the ensemble model by adding the scaled learner to the previous model.",
+    "Repeat steps 2-5 for a predefined number of iterations or until performance stops improving."
+  ],
+  "assumptions": [
+    "Weak learners can capture simple patterns (e.g., shallow trees).",
+    "Loss function is differentiable (or can be approximated).",
+    "Training data is representative of the test distribution."
+  ],
+  "advantages": [
+    "High predictive accuracy.",
+    "Handles various loss functions (regression, classification).",
+    "Robust to overfitting with proper regularization (learning rate, subsampling)."
+  ],
+  "limitations": [
+    "Can be slow to train with many trees.",
+    "Sensitive to noisy data if not regularized.",
+    "Model interpretability is lower than a single tree."
+  ],
+  "use_cases": [
+    "Tabular regression and classification tasks.",
+    "Ranking problems (e.g., learning-to-rank).",
+    "Fraud detection and credit scoring."
+  ],
+  "mistakes": [
+    "Using too many trees without shrinking the learning rate.",
+    "Neglecting to tune tree depth or subsample ratio.",
+    "Forgetting to monitor validation loss, leading to overfitting."
+  ],
+  "example": "Suppose we have three data points (x,y): (1,3), (2,5), (3,7). Use squared error loss and decision stumps as weak learners. 1) Initialize F0 = mean(y)=5. 2) Residuals r = [ -2, 0, 2 ]. 3) Fit a stump that predicts -2 for x≤2 and 2 for x>2. 4) Leaf values are the residuals themselves, so \\gamma=1. 5) Update: F1(x)=5 + 0.1*prediction (learning rate 0.1). After one iteration predictions are [4.8,5,5.2] with reduced error.",
+  "code": "import numpy as np\nfrom sklearn.ensemble import GradientBoostingRegressor\nX = np.array([[1],[2],[3]])\ny = np.array([3,5,7])\nmodel = GradientBoostingRegressor(n_estimators=1,learning_rate=0.1,max_depth=1,random_state=0)\nmodel.fit(X,y)\nprint('Predictions:',model.predict(X))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main idea behind gradient boosting?",
+      "a": "It builds models sequentially, each one learning to correct the errors of the previous ensemble."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we use a learning rate in gradient boosting?",
+      "a": "The learning rate shrinks each tree's contribution, helping to prevent overfitting and allowing more trees to improve performance."
+    },
+    {
+      "level": "intermediate",
+      "q": "How are pseudo-residuals computed for squared error loss?",
+      "a": "They are simply the difference between the true target and the current model prediction: r_i = y_i - F_{m-1}(x_i)."
+    },
+    {
+      "level": "intermediate",
+      "q": "What effect does subsampling (stochastic gradient boosting) have?",
+      "a": "It introduces randomness, reduces variance, speeds up training, and often improves generalization."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how gradient boosting can be adapted for a non-differentiable loss like the absolute error.",
+      "a": "We approximate the gradient using the sub-gradient: the sign of (y_i - F(x_i)). The algorithm then fits learners to these signed residuals."
+    },
+    {
+      "level": "advanced",
+      "q": "Why might gradient boosting overfit even with a small learning rate?",
+      "a": "If the number of trees is excessively large, the model can eventually fit noise in the training data despite shrinkage."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In gradient boosting, what does the learning rate control?",
+      "options": [
+        "Depth of each tree",
+        "Number of trees",
+        "Step size of each tree's contribution",
+        "Maximum leaf weight"
+      ],
+      "answer": 2,
+      "explanation": "The learning rate scales the contribution of each new weak learner, acting as a step size."
+    },
+    {
+      "q": "Which of the following is a common regularization technique for gradient boosting?",
+      "options": [
+        "Increasing tree depth",
+        "Using full data for each iteration",
+        "Applying subsampling of rows",
+        "Removing the loss function"
+      ],
+      "answer": 2,
+      "explanation": "Row subsampling (stochastic gradient boosting) reduces variance and helps prevent overfitting."
+    },
+    {
+      "q": "For squared error loss, the pseudo-residuals are:",
+      "options": [
+        "y_i * F(x_i)",
+        "y_i - F(x_i)",
+        "y_i / F(x_i)",
+        "|y_i - F(x_i)|"
+      ],
+      "answer": 1,
+      "explanation": "With L2 loss, the negative gradient equals the simple residual y_i - prediction."
+    },
+    {
+      "q": "What is the effect of increasing the number of estimators while keeping the learning rate fixed?",
+      "options": [
+        "Always improves training error but may overfit",
+        "Reduces both bias and variance always",
+        "Makes the model faster to train",
+        "Eliminates the need for tree depth tuning"
+      ],
+      "answer": 0,
+      "explanation": "More trees lower training error, but beyond a point they can overfit the training data."
+    },
+    {
+      "q": "Which loss function would you choose for a binary classification problem in gradient boosting?",
+      "options": [
+        "Mean squared error",
+        "Logistic (deviance) loss",
+        "Huber loss",
+        "Poisson loss"
+      ],
+      "answer": 1,
+      "explanation": "Logistic loss (also called deviance) is appropriate for binary classification."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "gradient_boosting",
+  "visualizer": null
+}

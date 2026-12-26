@@ -1,0 +1,150 @@
+{
+  "summary": "Elastic Net is a regularized linear regression technique that combines L1 (Lasso) and L2 (Ridge) penalties to improve prediction accuracy and feature selection.",
+  "why": "It addresses the limitations of pure Lasso (which may select too few variables) and pure Ridge (which never performs variable selection), making models both stable and interpretable, especially when predictors are correlated.",
+  "intuition": "Imagine you are packing a suitcase: L1 is like forcing you to leave out as many items as possible to keep it light, while L2 is like spreading the weight evenly across all items. Elastic Net lets you both limit the number of items and balance their weight, giving a well-packed, manageable suitcase.",
+  "math": [
+    {
+      "title": "Elastic Net loss",
+      "latex": "\\min_{\\beta}\\;\\frac{1}{2n}\\|y-X\\beta\\|_2^2+\\lambda\\left(\\alpha\\|\\beta\\|_1+(1-\\alpha)\\|\\beta\\|_2^2\\right)",
+      "explanation": "The objective combines the ordinary least-squares error with a weighted sum of L1 and L2 penalties; \\lambda controls overall regularization strength and \\alpha∈[0,1] balances the two."
+    },
+    {
+      "title": "L1 penalty",
+      "latex": "\\|\\beta\\|_1=\\sum_{j=1}^p|\\beta_j|",
+      "explanation": "Encourages sparsity by shrinking some coefficients exactly to zero."
+    },
+    {
+      "title": "L2 penalty",
+      "latex": "\\|\\beta\\|_2^2=\\sum_{j=1}^p\\beta_j^2",
+      "explanation": "Encourages small, stable coefficients and handles multicollinearity."
+    }
+  ],
+  "steps": [
+    "Standardize all predictor variables (mean 0, variance 1).",
+    "Choose a grid of \\lambda and \\alpha values (e.g., \\alpha=0.2,0.5,0.8).",
+    "Fit the Elastic Net model for each pair using cross-validation to estimate prediction error.",
+    "Select the (\\lambda,\\alpha) pair with the lowest cross-validated error.",
+    "Refit the model on the full training data with the chosen hyper-parameters.",
+    "Interpret non-zero coefficients as selected features.",
+    "Optionally evaluate on a held-out test set."
+  ],
+  "assumptions": [
+    "Linearity between predictors and response",
+    "Independent, identically distributed errors",
+    "Predictors are standardized for proper penalty scaling"
+  ],
+  "advantages": [
+    "Performs variable selection and handles multicollinearity",
+    "More stable than Lasso when predictors are highly correlated",
+    "Provides a continuum between Ridge and Lasso"
+  ],
+  "limitations": [
+    "Requires tuning two hyper-parameters (\\lambda, \\alpha)",
+    "Interpretation can be harder when \\alpha is intermediate",
+    "May still include irrelevant variables if \\lambda is too small"
+  ],
+  "use_cases": [
+    "Genomics where many correlated gene expressions exist",
+    "Econometrics with many macro-variables that are collinear",
+    "Text regression with high-dimensional bag-of-words features"
+  ],
+  "mistakes": [
+    "Forgetting to standardize features before fitting",
+    "Using a single \\lambda without cross-validation",
+    "Setting \\alpha=0 or 1 and still calling it Elastic Net"
+  ],
+  "example": "Suppose we have three standardized predictors X1,X2,X3 and response y. Data (n=4):\nX = [[1,0,0],[0,1,0],[1,1,0],[0,0,1]], y = [2,2,4,1].\nChoose \\alpha=0.5 and \\lambda=1. The Elastic Net solution (by hand) gives \\betâ = [1.0,1.0,0.0].\nCheck: residuals = y - Xβ = [1,1,2,1]; SSE = 1^2+1^2+2^2+1^2=7.\nPenalty = λ(α|β|_1+(1-α)||β||_2^2)=1*(0.5*(|1|+|1|+|0|)+0.5*(1^2+1^2+0))=0.5*2+0.5*2=2.\nTotal objective = 7/ (2*4) + 2 = 0.875 + 2 = 2.875, which is lower than any other sparse combination, confirming the solution.",
+  "code": "import numpy as np\nfrom sklearn.linear_model import ElasticNetCV\nX = np.array([[1,0,0],[0,1,0],[1,1,0],[0,0,1]], dtype=float)\ny = np.array([2,2,4,1], dtype=float)\n# Standardize features\nX_std = (X - X.mean(axis=0)) / X.std(axis=0, ddof=0)\nmodel = ElasticNetCV(l1_ratio=[0.5], alphas=[1.0], cv=4, fit_intercept=False)\nmodel.fit(X_std, y)\nprint('Coefficients:', model.coef_)\n",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main purpose of Elastic Net regularization?",
+      "a": "To combine L1 and L2 penalties so the model can both select variables and handle correlated predictors."
+    },
+    {
+      "level": "beginner",
+      "q": "How does the parameter \\alpha affect Elastic Net?",
+      "a": "\\alpha controls the mix: \\alpha=1 gives pure Lasso, \\alpha=0 gives pure Ridge, values in between give a blend."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why should we standardize predictors before applying Elastic Net?",
+      "a": "Because the penalty terms depend on the magnitude of coefficients; standardization puts all variables on the same scale, ensuring the penalty treats them equally."
+    },
+    {
+      "level": "intermediate",
+      "q": "What cross-validation strategy is commonly used to choose \\lambda and \\alpha?",
+      "a": "A grid search over a set of \\alpha values (e.g., 0.1,0.5,0.9) combined with k-fold cross-validation for each \\lambda in a sequence of decreasing values."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the connection between Elastic Net and the Bayesian prior perspective.",
+      "a": "Elastic Net corresponds to a prior that is a mixture of Laplace (L1) and Gaussian (L2) distributions, leading to a posterior that balances sparsity and shrinkage."
+    },
+    {
+      "level": "advanced",
+      "q": "Under what conditions does Elastic Net reduce to the Lasso solution?",
+      "a": "When the predictors are orthogonal (uncorrelated) and \\alpha is set to 1, the L2 part becomes irrelevant, so the solution matches Lasso."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which term in the Elastic Net objective encourages sparsity?",
+      "options": [
+        "L2 penalty",
+        "Cross-entropy loss",
+        "L1 penalty",
+        "Elastic net mixing parameter"
+      ],
+      "answer": 2,
+      "explanation": "The L1 norm (sum of absolute coefficients) drives some coefficients exactly to zero, creating sparsity."
+    },
+    {
+      "q": "If \\alpha=0, Elastic Net becomes which method?",
+      "options": [
+        "Lasso",
+        "Ridge",
+        "Elastic Net with no regularization",
+        "Principal Component Regression"
+      ],
+      "answer": 1,
+      "explanation": "When \\alpha=0 the penalty is purely L2, which is Ridge regression."
+    },
+    {
+      "q": "What is the effect of increasing \\lambda while keeping \\alpha fixed?",
+      "options": [
+        "More coefficients become zero",
+        "Coefficients become larger",
+        "Model variance increases",
+        "Training error decreases"
+      ],
+      "answer": 0,
+      "explanation": "A larger \\lambda strengthens the overall penalty, shrinking coefficients toward zero and often setting more of them exactly to zero."
+    },
+    {
+      "q": "Why is cross-validation important when training an Elastic Net model?",
+      "options": [
+        "It reduces computational cost",
+        "It selects the best hyper-parameters to avoid over-/under-fitting",
+        "It guarantees a unique solution",
+        "It removes the need for feature scaling"
+      ],
+      "answer": 1,
+      "explanation": "Cross-validation estimates out-of-sample error for different \\lambda and \\alpha, helping choose values that balance bias and variance."
+    },
+    {
+      "q": "Which scenario is most suitable for Elastic Net?",
+      "options": [
+        "Few predictors, no multicollinearity",
+        "Many highly correlated predictors",
+        "Binary classification with balanced classes",
+        "Time-series forecasting with seasonal components"
+      ],
+      "answer": 1,
+      "explanation": "Elastic Net shines when there are many correlated predictors, as it can select groups of related variables while stabilizing estimates."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "elastic_net",
+  "visualizer": null
+}

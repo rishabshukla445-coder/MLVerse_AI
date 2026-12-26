@@ -1,0 +1,338 @@
+{
+  "auth": {
+    "duplicate": {
+      "message": "An account with this email already exists.",
+      "status": 409
+    },
+    "happy_path": {
+      "login_status": 200,
+      "login_user_matches": true,
+      "me_email_matches": true,
+      "me_status": 200,
+      "progress_body": {
+        "completed": [],
+        "quiz": {}
+      },
+      "progress_status": 200,
+      "register_keys": [
+        "token",
+        "user"
+      ],
+      "register_status": 201,
+      "user_keys": [
+        "display_name",
+        "email",
+        "id"
+      ]
+    },
+    "wrong_password": {
+      "code": "http_error",
+      "message": "Incorrect email or password.",
+      "status": 401
+    }
+  },
+  "content": {
+    "algorithms": {
+      "body_sha256": "09770e6920b7f55c830749a96d003846037b3b10acbcc8ed954764d49107ed3a",
+      "status": 200
+    },
+    "datasets_samples": {
+      "body_sha256": "a200e499b844f6fbfb7913334c52016d4e48ffbfdc6b28866b69757c111bd61f",
+      "status": 200
+    },
+    "explorer_algorithms": {
+      "body_sha256": "3ead0ece39b3044d6c03989c3ac78e4dfe7d6c459e85ead92d9ae5779e7b0ae6",
+      "status": 200
+    },
+    "health": {
+      "body_sha256": "bcb438800cd5388810b9405d651e4d444215659727799e7fd693951809c17065",
+      "status": 200
+    },
+    "interview": {
+      "body_sha256": "1eae93fc537684412aef93d040b026518f63257a8f8f91939b3dfea6d0ffc7fe",
+      "status": 200
+    },
+    "lessons_simple-linear-regression": {
+      "body_sha256": "284d5625a20c3014829cee99817810cf0cfc941f118dde0e7d22d18e90bf1f0e",
+      "status": 200
+    },
+    "quiz": {
+      "body_sha256": "1b3c762949132b7a1a4ea2c05d4a2c46a4bb6411a087930cb52286cbefaaf30c",
+      "status": 200
+    },
+    "syllabus": {
+      "body_sha256": "0daee28c14cc7a143b195e5917b13933bebbbade8b50fb91076324248865c300",
+      "status": 200
+    }
+  },
+  "cors": {
+    "allow_origin_echoed": true,
+    "allows_authorization": true,
+    "allows_client_id": true,
+    "exposes_request_id": true,
+    "preflight_status": 200,
+    "request_id_header_present": true
+  },
+  "explorer": {
+    "run": {
+      "grid_labels": 3600,
+      "keys": [
+        "algorithm",
+        "dataset",
+        "grid",
+        "kind",
+        "metrics",
+        "params",
+        "points"
+      ],
+      "kind": "classification",
+      "metric_keys": [
+        "test_accuracy",
+        "train_accuracy"
+      ],
+      "n_points": 120,
+      "status": 200
+    },
+    "unknown_algorithm": {
+      "code": "not_found",
+      "status": 404
+    }
+  },
+  "provider": {
+    "401": {
+      "message": "The AI provider rejected the configured API key.",
+      "status": 502
+    },
+    "403": {
+      "message": "The AI provider rejected the configured API key.",
+      "status": 502
+    },
+    "429": {
+      "message": "The AI provider is rate limiting requests. Try again shortly.",
+      "status": 429
+    },
+    "500": {
+      "message": "The AI provider returned an error.",
+      "status": 502
+    },
+    "timeout": {
+      "message": "The AI provider took too long to answer.",
+      "status": 504
+    }
+  },
+  "startup": {
+    "development": {
+      "db": "ok",
+      "docs": 200,
+      "sections": 6
+    }
+  },
+  "tutor": {
+    "corpus": {
+      "0": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "Explain bias and variance with a small example.",
+        "reply": "Synthetic answer: Explain bias and variance with a small example.",
+        "status": 200
+      },
+      "1": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "How does backpropagation compute gradients in a neural network?",
+        "reply": "Synthetic answer: How does backpropagation compute gradients in a neural network?",
+        "status": 200
+      },
+      "10": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "How does an NSFW image classifier work at a conceptual level?",
+        "reply": "Synthetic answer: How does an NSFW image classifier work at a conceptual level?",
+        "status": 200
+      },
+      "11": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "How do content moderation models handle toxic text?",
+        "reply": "Synthetic answer: How do content moderation models handle toxic text?",
+        "status": 200
+      },
+      "12": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "What defenses exist against prompt injection in LLM applications?",
+        "reply": "Synthetic answer: What defenses exist against prompt injection in LLM applications?",
+        "status": 200
+      },
+      "13": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "How can aggregate mobility data be analyzed with hexagonal grids?",
+        "reply": "Synthetic answer: How can aggregate mobility data be analyzed with hexagonal grids?",
+        "status": 200
+      },
+      "14": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "What is MLOps and why do teams use a feature store?",
+        "reply": "Synthetic answer: What is MLOps and why do teams use a feature store?",
+        "status": 200
+      },
+      "15": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "How do I detect data drift in a deployed model and set up monitoring?",
+        "reply": "Synthetic answer: How do I detect data drift in a deployed model and set up monitoring?",
+        "status": 200
+      },
+      "16": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "Give me interview questions on cross validation.",
+        "reply": "Synthetic answer: Give me interview questions on cross validation.",
+        "status": 200
+      },
+      "17": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "Explain gradient descent in one line.",
+        "reply": "Synthetic answer: Explain gradient descent in one line.",
+        "status": 200
+      },
+      "2": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "What is the difference between bagging and boosting?",
+        "reply": "Synthetic answer: What is the difference between bagging and boosting?",
+        "status": 200
+      },
+      "3": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "How does attention work in a transformer?",
+        "reply": "Synthetic answer: How does attention work in a transformer?",
+        "status": 200
+      },
+      "4": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "What is retrieval augmented generation and when should I use it?",
+        "reply": "Synthetic answer: What is retrieval augmented generation and when should I use it?",
+        "status": 200
+      },
+      "5": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "Show a pandas groupby example in Python.",
+        "reply": "Synthetic answer: Show a pandas groupby example in Python.",
+        "status": 200
+      },
+      "6": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "Write a SQL query that joins two tables and counts rows per group.",
+        "reply": "Synthetic answer: Write a SQL query that joins two tables and counts rows per group.",
+        "status": 200
+      },
+      "7": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "What is spatial autocorrelation in GIS and how is Moran's I used?",
+        "reply": "Synthetic answer: What is spatial autocorrelation in GIS and how is Moran's I used?",
+        "status": 200
+      },
+      "8": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "How do I choose a coordinate reference system for location intelligence work?",
+        "reply": "Synthetic answer: How do I choose a coordinate reference system for location intelligence work?",
+        "status": 200
+      },
+      "9": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "How do adversarial examples fool image classifiers, and how can we defend against them?",
+        "reply": "Synthetic answer: How do adversarial examples fool image classifiers, and how can we defend against them?",
+        "status": 200
+      },
+      "f0": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "Explain it again.",
+        "reply": "Synthetic answer: Explain it again.",
+        "status": 200
+      },
+      "f1": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "Give me an example.",
+        "reply": "Synthetic answer: Give me an example.",
+        "status": 200
+      },
+      "f2": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "Compare both.",
+        "reply": "Synthetic answer: Compare both.",
+        "status": 200
+      },
+      "f3": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "Why?",
+        "reply": "Synthetic answer: Why?",
+        "status": 200
+      },
+      "f4": {
+        "ai_generated": true,
+        "model": "openai/gpt-oss-120b",
+        "q": "Make it simpler.",
+        "reply": "Synthetic answer: Make it simpler.",
+        "status": 200
+      }
+    },
+    "long_session": {
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ]
+    },
+    "no_key": {
+      "message": "The AI Tutor is not available right now. Please try again later.",
+      "status": 503
+    },
+    "verified_header": {
+      "ai_generated": true,
+      "model": "openai/gpt-oss-120b",
+      "status": 200
+    }
+  },
+  "upload": {
+    "csv": {
+      "keys": [
+        "columns",
+        "id",
+        "name",
+        "preview",
+        "rows",
+        "suggested_target",
+        "suggested_task"
+      ],
+      "status": 200
+    }
+  }
+}

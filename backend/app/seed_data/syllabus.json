@@ -1,0 +1,224 @@
+{
+  "sections": [
+    {
+      "slug": "machine-learning",
+      "title": "Machine Learning",
+      "description": "Classical machine learning: from foundations to model selection.",
+      "modules": [
+        {
+          "slug": "foundations",
+          "title": "Foundations",
+          "difficulty": "beginner",
+          "lessons": [
+            "What is Artificial Intelligence?",
+            "Supervised vs Unsupervised Learning",
+            "The End-to-End ML Workflow",
+            "Bias and Variance",
+            "Overfitting and Underfitting"
+          ]
+        },
+        {
+          "slug": "regression",
+          "title": "Regression",
+          "difficulty": "beginner",
+          "lessons": [
+            "Simple Linear Regression",
+            "Multiple Linear Regression",
+            "Polynomial Regression",
+            "Ridge Regression",
+            "Lasso Regression",
+            "Elastic Net",
+            "Decision Tree Regression",
+            "Random Forest Regression"
+          ]
+        },
+        {
+          "slug": "classification",
+          "title": "Classification",
+          "difficulty": "beginner",
+          "lessons": [
+            "Logistic Regression",
+            "K-Nearest Neighbors",
+            "Naive Bayes",
+            "Decision Tree",
+            "Random Forest",
+            "Support Vector Machine",
+            "Class Imbalance and Thresholds"
+          ]
+        },
+        {
+          "slug": "clustering",
+          "title": "Clustering",
+          "difficulty": "intermediate",
+          "lessons": ["K-Means", "Hierarchical Clustering", "DBSCAN", "Mean Shift"]
+        },
+        {
+          "slug": "dimensionality-reduction",
+          "title": "Dimensionality Reduction",
+          "difficulty": "intermediate",
+          "lessons": [
+            "Principal Component Analysis (PCA)",
+            "Linear Discriminant Analysis (LDA)",
+            "t-SNE",
+            "Feature Selection",
+            "Correlation and Multicollinearity"
+          ]
+        },
+        {
+          "slug": "ensemble-learning",
+          "title": "Ensemble Learning",
+          "difficulty": "intermediate",
+          "lessons": ["Bagging", "Boosting", "AdaBoost", "Gradient Boosting", "XGBoost"]
+        },
+        {
+          "slug": "model-evaluation",
+          "title": "Model Evaluation",
+          "difficulty": "intermediate",
+          "lessons": [
+            "Regression Metrics: MAE, RMSE, R²",
+            "Classification Metrics",
+            "Confusion Matrix, ROC and AUC",
+            "Cross-Validation"
+          ]
+        },
+        {
+          "slug": "feature-engineering",
+          "title": "Feature Engineering and Preprocessing",
+          "difficulty": "intermediate",
+          "lessons": [
+            "Missing-Value Handling",
+            "Feature Scaling",
+            "Categorical Encoding",
+            "Leakage-Safe Pipelines"
+          ]
+        },
+        {
+          "slug": "model-selection",
+          "title": "Model Selection and Tuning",
+          "difficulty": "advanced",
+          "lessons": [
+            "Gradient Descent",
+            "Cost Functions",
+            "Regularization",
+            "Hyperparameter Tuning"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "deep-learning",
+      "title": "Deep Learning",
+      "description": "Neural networks, from perceptrons to modern architectures.",
+      "modules": [
+        {
+          "slug": "neural-network-foundations",
+          "title": "Neural Network Foundations",
+          "difficulty": "intermediate",
+          "lessons": ["Perceptron", "Activation Functions", "Backpropagation"]
+        },
+        { "slug": "ann", "title": "ANN", "difficulty": "intermediate", "lessons": ["Artificial Neural Networks"] },
+        { "slug": "cnn", "title": "CNN", "difficulty": "advanced", "lessons": ["Convolutional Neural Networks"] },
+        { "slug": "rnn", "title": "RNN", "difficulty": "advanced", "lessons": ["Recurrent Neural Networks"] },
+        { "slug": "lstm-gru", "title": "LSTM and GRU", "difficulty": "advanced", "lessons": ["LSTM", "GRU"] },
+        {
+          "slug": "training-optimization",
+          "title": "Training and Optimization",
+          "difficulty": "advanced",
+          "lessons": ["Optimizers", "Batch Normalization", "Dropout and Overfitting Control"]
+        }
+      ]
+    },
+    {
+      "slug": "nlp",
+      "title": "NLP",
+      "description": "Natural language processing from tokenization to attention.",
+      "modules": [
+        {
+          "slug": "text-processing",
+          "title": "Text Preprocessing and Tokenization",
+          "difficulty": "beginner",
+          "lessons": ["Text Preprocessing", "Tokenization"]
+        },
+        {
+          "slug": "text-representation",
+          "title": "Text Representation",
+          "difficulty": "intermediate",
+          "lessons": ["Bag of Words and TF-IDF", "Word Embeddings", "Word2Vec"]
+        },
+        {
+          "slug": "sequence-models",
+          "title": "Sequence Models and Attention",
+          "difficulty": "advanced",
+          "lessons": ["Sequence Models", "Attention"]
+        }
+      ]
+    },
+    {
+      "slug": "transformers",
+      "title": "Transformers",
+      "description": "The architecture behind modern language models.",
+      "modules": [
+        {
+          "slug": "transformer-architecture",
+          "title": "Transformer Architecture",
+          "difficulty": "advanced",
+          "lessons": [
+            "Why Transformers Were Introduced",
+            "Self-Attention",
+            "Positional Encoding",
+            "Encoder and Decoder",
+            "Fine-Tuning"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "generative-ai",
+      "title": "Generative AI",
+      "description": "LLM foundations, prompting, retrieval, and safety.",
+      "modules": [
+        {
+          "slug": "llm-foundations",
+          "title": "LLM Foundations",
+          "difficulty": "intermediate",
+          "lessons": ["Generative AI Fundamentals", "LLM Foundations", "Prompt Engineering"]
+        },
+        {
+          "slug": "retrieval",
+          "title": "Embeddings and Retrieval",
+          "difficulty": "advanced",
+          "lessons": ["Embeddings", "Vector Databases", "Retrieval-Augmented Generation (RAG)"]
+        },
+        {
+          "slug": "genai-practice",
+          "title": "Fine-Tuning, Evaluation and Safety",
+          "difficulty": "advanced",
+          "lessons": ["Fine-Tuning Concepts", "Evaluation and Safety"]
+        }
+      ]
+    },
+    {
+      "slug": "agentic-ai",
+      "title": "Agentic AI",
+      "description": "Agents, tools, planning, memory, and guardrails.",
+      "modules": [
+        {
+          "slug": "agent-basics",
+          "title": "Agents and Tools",
+          "difficulty": "intermediate",
+          "lessons": ["What is an AI Agent?", "Tool Calling"]
+        },
+        {
+          "slug": "agent-design",
+          "title": "Planning, Memory and Evaluation",
+          "difficulty": "advanced",
+          "lessons": [
+            "Planning and Memory",
+            "Multi-Agent Concepts",
+            "Agent Evaluation and Guardrails"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "summary": "Planning and Memory enable agentic AI systems to set goals, generate action sequences, and retain relevant context across interactions, improving long-term effectiveness.",
+  "why": "Effective planning allows agents to decompose complex tasks into manageable steps, while memory ensures that past observations and decisions inform future actions, reducing redundancy and enabling adaptation in dynamic environments.",
+  "intuition": "Think of planning and memory like a chef preparing a multi-course dinner: the chef plans the order of dishes (planning) and keeps track of which ingredients have already been used or need to be pre-pped (memory) so the meal proceeds smoothly without forgetting any component.",
+  "math": [
+    {
+      "title": "Markov Decision Process (MDP) formulation",
+      "latex": "\\text{MDP}=\\langle S,A,T,R,\\gamma\\rangle",
+      "explanation": "Defines the environment with states S, actions A, transition probabilities T(s'|s,a), reward function R(s,a), and discount factor \\gamma."
+    },
+    {
+      "title": "Value iteration update",
+      "latex": "V_{k+1}(s)=\\max_{a\\in A}\\left[ R(s,a)+\\gamma\\sum_{s'}T(s'|s,a)V_k(s')\\right]",
+      "explanation": "Iteratively computes the optimal state-value function, forming the basis for planning algorithms."
+    },
+    {
+      "title": "Memory retrieval as attention",
+      "latex": "\\text{mem}_t=\\sum_{i=1}^N\\alpha_i h_i,\\quad \\alpha_i=\\frac{\\exp(q_t\\cdot h_i)}{\\sum_{j}\\exp(q_t\\cdot h_j)}",
+      "explanation": "Retrieves relevant past hidden states h_i using a query q_t, analogous to differentiable memory modules."
+    }
+  ],
+  "steps": [
+    "Define the task and represent it as an MDP or goal graph.",
+    "Generate a high-level plan using search (e.g., A*, Monte-Carlo Tree Search) or learned policy rollout.",
+    "Initialize a memory buffer to store observations, actions, and intermediate results.",
+    "Execute the first action, observe the outcome, and store the transition in memory.",
+    "Update the plan if new information changes the estimated value of future steps.",
+    "Periodically retrieve relevant memories to refine the current decision (e.g., via attention).",
+    "Continue execution until the goal is achieved or a termination condition is met."
+  ],
+  "assumptions": [
+    "The environment can be modeled with a finite state-action space or approximated with function approximators.",
+    "Transition dynamics are stationary or change slowly enough to be tracked by memory updates.",
+    "Rewards are informative for guiding planning."
+  ],
+  "advantages": [
+    "Reduces redundant computation by reusing past solutions.",
+    "Improves robustness to partial observability through stored context.",
+    "Enables hierarchical decomposition of complex tasks."
+  ],
+  "limitations": [
+    "Memory size grows with interaction length; requires efficient retrieval mechanisms.",
+    "Planning can be computationally expensive in large state spaces.",
+    "Incorrect memory retrieval can mislead the planner."
+  ],
+  "use_cases": [
+    "Robotic manipulation with long horizons (e.g., assembly).",
+    "Dialogue agents that must remember earlier user preferences.",
+    "Strategic game playing where past moves influence future tactics."
+  ],
+  "mistakes": [
+    "Storing raw observations without abstraction, leading to noisy retrieval.",
+    "Re-planning at every step without leveraging cached sub-plans.",
+    "Ignoring uncertainty in memory retrieval scores."
+  ],
+  "example": "Consider a grid world (5×5) where an agent starts at (0,0) and must reach goal (4,4). Reward = -1 per step, 0 at goal. Using value iteration, after convergence V(0,0)= -8. The optimal plan is 8 moves right/up. The agent stores each visited cell in memory. After 4 moves it reaches (2,2); a new obstacle appears at (3,2). The agent retrieves memory of the path, replans from (2,2) avoiding the obstacle, resulting in a new 6-step route. Total steps = 10, demonstrating planning update and memory reuse.",
+  "code": "import numpy as np\n\ndef value_iteration(grid_size=5, gamma=0.9, theta=1e-5):\n    V = np.zeros((grid_size, grid_size))\n    R = -np.ones((grid_size, grid_size))\n    R[-1,-1] = 0  # goal\n    actions = [(1,0),(-1,0),(0,1),(0,-1)]\n    while True:\n        delta = 0\n        for i in range(grid_size):\n            for j in range(grid_size):\n                if (i,j)==(grid_size-1,grid_size-1):\n                    continue\n                v = V[i,j]\n                vals = []\n                for a in actions:\n                    ni, nj = i+a[0], j+a[1]\n                    if 0<=ni<grid_size and 0<=nj<grid_size:\n                        vals.append(R[i,j] + gamma*V[ni,nj])\n                V[i,j] = max(vals)\n                delta = max(delta, abs(v-V[i,j]))\n        if delta < theta:\n            break\n    return V\n\nV = value_iteration()\nprint(V[0,0])  # prints approx -8.0",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the purpose of a memory module in an agentic AI system?",
+      "a": "To store past observations, actions, or intermediate results so the agent can retrieve relevant information later and make better decisions."
+    },
+    {
+      "level": "beginner",
+      "q": "How does planning differ from reactive control?",
+      "a": "Planning computes a sequence of future actions before execution, while reactive control selects actions solely based on the current observation."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain how value iteration supports planning in discrete environments.",
+      "a": "Value iteration repeatedly updates the value of each state using the Bellman optimality equation, converging to the optimal state-value function from which a greedy policy (optimal plan) can be extracted."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is a common technique for retrieving relevant memories efficiently?",
+      "a": "Attention mechanisms compute similarity scores between a query and stored embeddings, producing a weighted sum of memories that emphasizes the most relevant entries."
+    },
+    {
+      "level": "advanced",
+      "q": "Describe how hierarchical planning can reduce computational complexity.",
+      "a": "Hierarchical planning abstracts low-level actions into high-level macro-actions or subgoals, allowing the planner to search over a smaller, coarser graph before refining into detailed steps, thus pruning the search space."
+    },
+    {
+      "level": "advanced",
+      "q": "How can an agent detect that its memory retrieval is misleading and trigger replanning?",
+      "a": "By monitoring prediction error or value discrepancy after using retrieved information; a significant increase signals that the retrieved context is inconsistent, prompting the agent to re-evaluate the plan."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In a deterministic grid world, which algorithm guarantees finding the shortest-path plan if the heuristic is admissible?",
+      "options": [
+        "Depth-first search",
+        "Breadth-first search",
+        "A* search",
+        "Greedy best-first search"
+      ],
+      "answer": 2,
+      "explanation": "A* combines uniform-cost search with an admissible heuristic, ensuring optimality."
+    },
+    {
+      "q": "Which term in the MDP tuple captures the agent's preference for immediate versus future rewards?",
+      "options": [
+        "State space S",
+        "Action space A",
+        "Reward function R",
+        "Discount factor \\gamma"
+      ],
+      "answer": 3,
+      "explanation": "The discount factor \\gamma determines how future rewards are weighted relative to immediate ones."
+    },
+    {
+      "q": "What is the main advantage of using attention over a fixed-size sliding window for memory retrieval?",
+      "options": [
+        "Lower computational cost",
+        "Ability to focus on any past entry regardless of position",
+        "Simpler implementation",
+        "Requires less memory"
+      ],
+      "answer": 1,
+      "explanation": "Attention computes relevance scores for all stored entries, allowing the model to retrieve information from any position, not just recent ones."
+    },
+    {
+      "q": "During value iteration, what condition is typically used to stop the iterative updates?",
+      "options": [
+        "When the policy stops changing",
+        "When the maximum change in V across states is below a threshold",
+        "After a fixed number of iterations",
+        "When the reward reaches zero"
+      ],
+      "answer": 0,
+      "explanation": "Convergence is detected when the policy derived from V no longer changes, which often coincides with the value updates falling below a small threshold."
+    },
+    {
+      "q": "Which of the following is a limitation of pure planning without memory?",
+      "options": [
+        "Inability to handle stochastic transitions",
+        "High computational cost",
+        "Lack of context from past interactions",
+        "Difficulty defining reward functions"
+      ],
+      "answer": 2,
+      "explanation": "Without memory, the planner cannot incorporate information from previous episodes, leading to repeated computation and poorer performance in partially observable settings."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

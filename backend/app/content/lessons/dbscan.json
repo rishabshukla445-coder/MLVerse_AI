@@ -1,0 +1,149 @@
+{
+  "summary": "DBSCAN (Density-Based Spatial Clustering of Applications with Noise) groups points that are closely packed together while marking outliers as noise.",
+  "why": "It discovers arbitrarily shaped clusters without requiring a preset number of clusters, making it ideal for real-world data where cluster geometry and size vary and outliers matter.",
+  "intuition": "Imagine a city map where each café attracts a crowd. Cafés that are within a short walking distance of many other cafés form a bustling district (a cluster). Isolated cafés with few neighbors are considered lonely spots (noise).",
+  "math": [
+    {
+      "title": "Core point condition",
+      "latex": "\\text{core point }p:\\ |\\{q\\mid \\text{dist}(p,q) \\le \\varepsilon\\}| \\ge \\text{MinPts}",
+      "explanation": "A point is a core point if at least MinPts points lie within its ε-radius."
+    },
+    {
+      "title": "Directly reachable",
+      "latex": "p \\xrightarrow[]{\\varepsilon} q \\iff \\text{dist}(p,q) \\le \\varepsilon \\text{ and } p \\text{ is a core point}",
+      "explanation": "A point q is directly reachable from core point p when q lies inside p's ε-neighbourhood."
+    },
+    {
+      "title": "Density-connected",
+      "latex": "p \\leftrightarrow_{\\varepsilon,\\text{MinPts}} q \\iff \\exists \\, o:\\ p \\xrightarrow[]{\\varepsilon}^* o \\text{ and } q \\xrightarrow[]{\\varepsilon}^* o",
+      "explanation": "Two points belong to the same cluster if there exists a chain of directly reachable points linking them."
+    }
+  ],
+  "steps": [
+    "Choose ε (radius) and MinPts (minimum neighbours).",
+    "For each unvisited point, retrieve its ε-neighbourhood.",
+    "If the neighbourhood size < MinPts, label the point as noise (temporarily).",
+    "Otherwise, start a new cluster and recursively add all points that are density-reachable from any core point in the cluster.",
+    "Mark visited points to avoid re-processing.",
+    "After all points are processed, any points still labeled noise remain outliers."
+  ],
+  "assumptions": [
+    "Clusters are dense regions separated by low-density space.",
+    "Density can be captured by a single ε radius globally.",
+    "Data is metric (distance defined)."
+  ],
+  "advantages": [
+    "Finds clusters of arbitrary shape",
+    "No need to specify number of clusters",
+    "Robust to outliers"
+  ],
+  "limitations": [
+    "Sensitive to choice of ε and MinPts",
+    "Struggles with varying density across clusters",
+    "Computational cost O(n log n) with spatial index, otherwise O(n^2)"
+  ],
+  "use_cases": [
+    "Geospatial hotspot detection",
+    "Image segmentation",
+    "Anomaly detection in sensor streams"
+  ],
+  "mistakes": [
+    "Using the same ε for data with heterogeneous densities",
+    "Setting MinPts too low, causing many small clusters",
+    "Ignoring the effect of high-dimensional distance concentration"
+  ],
+  "example": "Consider 2-D points: A(1,1), B(1,2), C(2,1), D(8,8), E(8,9), F(25,25). Choose ε=1.5, MinPts=3. A, B, C are within 1.5 of each other (neighbourhood size=3) → core points → form Cluster 1. D and E are within 1.5 of each other but neighbourhood size=2 < MinPts → they become noise (or later merged if a core point appears). F is isolated noise. Result: one cluster {A,B,C} and three noise points D,E,F.",
+  "code": "import numpy as np\nfrom sklearn.cluster import DBSCAN\nX = np.array([[1,1],[1,2],[2,1],[8,8],[8,9],[25,25]])\nclustering = DBSCAN(eps=1.5, min_samples=3).fit(X)\nprint('Labels:', clustering.labels_)  # -1 denotes noise",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does DBSCAN stand for?",
+      "a": "Density-Based Spatial Clustering of Applications with Noise"
+    },
+    {
+      "level": "beginner",
+      "q": "What are the two main hyperparameters of DBSCAN?",
+      "a": "ε (radius) and MinPts (minimum points)"
+    },
+    {
+      "level": "intermediate",
+      "q": "How does DBSCAN handle clusters of different shapes?",
+      "a": "It groups points based on density connectivity, so clusters can be arbitrarily shaped as long as they are dense enough."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why can DBSCAN label a point as noise even if it belongs to a cluster?",
+      "a": "If the point is not a core point and not density-reachable from any core point, it is marked noise; later it may become a border point if a neighboring core point is found."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the effect of high dimensionality on the choice of ε.",
+      "a": "In high dimensions distances tend to concentrate, making it hard to pick a meaningful ε; often a larger ε is needed or dimensionality reduction is applied."
+    },
+    {
+      "level": "advanced",
+      "q": "What is the computational complexity of DBSCAN with a KD-tree index and without one?",
+      "a": "With a KD-tree (or ball tree) it is O(n log n); without an index it degrades to O(n^2)."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which statement about DBSCAN is true?",
+      "options": [
+        "It requires the number of clusters as input",
+        "It can only find spherical clusters",
+        "It can identify noise points",
+        "It cannot handle outliers"
+      ],
+      "answer": 2,
+      "explanation": "DBSCAN explicitly marks points that do not belong to any dense region as noise."
+    },
+    {
+      "q": "If MinPts is set to 5, what does this imply?",
+      "options": [
+        "A point needs at least 5 neighbours within ε to be a core point",
+        "A cluster must contain exactly 5 points",
+        "ε will be automatically set to 5",
+        "The algorithm will run for 5 iterations"
+      ],
+      "answer": 0,
+      "explanation": "MinPts defines the minimum number of points (including the point itself) required in an ε-neighbourhood for a point to be considered a core point."
+    },
+    {
+      "q": "What happens to points that are reachable from a core point but have fewer than MinPts neighbours?",
+      "options": [
+        "They become new core points",
+        "They are labeled as noise",
+        "They are border points and join the core point's cluster",
+        "They are discarded from the dataset"
+      ],
+      "answer": 2,
+      "explanation": "Such points are border points: they are not core points themselves but belong to the cluster of the core point they are reachable from."
+    },
+    {
+      "q": "Which distance metric is NOT supported by scikit-learn's DBSCAN?",
+      "options": [
+        "Euclidean",
+        "Manhattan",
+        "Cosine",
+        "Jaccard"
+      ],
+      "answer": 3,
+      "explanation": "scikit-learn DBSCAN supports arbitrary callable metrics, but Jaccard is not directly available for dense arrays; you must provide a custom metric."
+    },
+    {
+      "q": "When clusters have varying densities, DBSCAN may:",
+      "options": [
+        "Merge all points into a single cluster",
+        "Fail to detect the sparser clusters",
+        "Create more noise than usual",
+        "Both B and C"
+      ],
+      "answer": 3,
+      "explanation": "A single ε and MinPts cannot capture both dense and sparse regions, leading to missed (sparser) clusters and increased noise."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "dbscan",
+  "visualizer": null
+}

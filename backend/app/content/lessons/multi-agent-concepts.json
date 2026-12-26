@@ -1,0 +1,148 @@
+{
+  "summary": "Advanced concepts in multi-agent systems focusing on how agents plan, store information, and evaluate outcomes to act autonomously.",
+  "why": "Understanding planning, memory, and evaluation enables agents to coordinate, adapt, and achieve long-term goals in complex environments, which is essential for real-world deployments such as autonomous fleets or collaborative assistants.",
+  "intuition": "Think of a team of chefs in a kitchen: each chef plans their dish (planning), remembers the ingredients they have used (memory), and tastes the result to decide if it needs more seasoning (evaluation). Together they produce a complete meal efficiently.",
+  "math": [
+    {
+      "title": "Markov Decision Process for Multi-Agent Planning",
+      "latex": "\\mathcal{M}=\\{\\mathcal{S},\\{\\mathcal{A}_i\\}_{i=1}^N,P,R,\\gamma\\}",
+      "explanation": "The environment is a set of states S, each agent i has its own action set A_i, transition probability P(s'|s, a_1,…,a_N), reward function R(s, a_1,…,a_N), and discount factor γ."
+    },
+    {
+      "title": "Joint Q-Learning Update",
+      "latex": "Q_i(s,\\mathbf{a})\\leftarrow (1-\\alpha)Q_i(s,\\mathbf{a})+\\alpha\\bigl[r_i+\\gamma\\max_{\\mathbf{a}'}Q_i(s',\\mathbf{a}')\\bigr]",
+      "explanation": "Each agent i updates its Q-value based on the joint action vector \\mathbf{a}= (a_1,…,a_N) and its own reward r_i."
+    },
+    {
+      "title": "Memory Decay Function",
+      "latex": "M_t = M_{t-1}\\cdot e^{-\\lambda \\Delta t}",
+      "explanation": "A simple exponential decay models how stored information fades over time unless refreshed, with decay rate λ."
+    }
+  ],
+  "steps": [
+    "Define the joint state space and each agent's action set.",
+    "Choose a planning horizon and compute a joint policy using centralized or decentralized algorithms (e.g., joint Q-learning or value decomposition).",
+    "Implement a memory module that stores recent observations and decays older entries according to a chosen schedule.",
+    "During execution, each agent queries its memory to retrieve relevant context for the current state.",
+    "Evaluate the outcome using a reward or utility function and propagate feedback to update the policy and memory weights."
+  ],
+  "assumptions": [
+    "Agents share a common observation of the environment or can communicate reliably.",
+    "Reward signals are stationary or change slowly relative to learning speed.",
+    "Memory updates are synchronized across agents or have bounded delay."
+  ],
+  "advantages": [
+    "Enables coordinated long-term behavior across heterogeneous agents.",
+    "Memory allows reuse of past experience, reducing sample complexity.",
+    "Evaluation feedback can be distributed, improving scalability."
+  ],
+  "limitations": [
+    "Communication overhead can become a bottleneck in large teams.",
+    "Joint action spaces grow exponentially with the number of agents.",
+    "Memory decay may cause loss of critical rare events."
+  ],
+  "use_cases": [
+    "Cooperative robot swarms for search-and-rescue.",
+    "Multi-assistant scheduling in enterprise workflows.",
+    "Distributed traffic signal control."
+  ],
+  "mistakes": [
+    "Ignoring communication latency when designing joint policies.",
+    "Using a single global memory without access control, leading to interference.",
+    "Over-fitting to a specific environment without regular evaluation."
+  ],
+  "example": "Consider two agents navigating a 3×3 grid. State s is the pair of positions (p1,p2). Each agent can move {up,down,left,right}. Reward r_i = -1 per step, +10 if both reach their respective goal cells simultaneously. Using joint Q-learning with α=0.5, γ=0.9, after one update from state ((0,0),(2,2)) taking actions (right, left) to ((0,1),(2,1)) with observed reward -1, the new Q for agent 1: Q_1(s, (right,left)) = 0.5·0 + 0.5·[-1 + 0.9·max_{a'}Q_1(s',a')] = -0.5 (assuming max Q at s' is 0).",
+  "code": "import numpy as np\n\n# simple joint Q-learning for 2 agents on a 3x3 grid\nstates = [(i,j) for i in range(3) for j in range(3)]\nactions = ['up','down','left','right']\nQ = { (s1,s2): { (a1,a2): 0.0 for a1 in actions for a2 in actions } for s1 in states for s2 in states }\n\ndef step(pos, act):\n    x,y = pos\n    if act=='up':   x = max(x-1,0)\n    if act=='down': x = min(x+1,2)\n    if act=='left': y = max(y-1,0)\n    if act=='right':y = min(y+1,2)\n    return (x,y)\n\nalpha, gamma = 0.5, 0.9\ns = ((0,0),(2,2))\na = ('right','left')\ns_next = (step(s[0],a[0]), step(s[1],a[1]))\nreward = -1\n# update Q for agent 1\nold = Q[s][a]\nmax_next = max(Q[s_next].values())\nQ[s][a] = (1-alpha)*old + alpha*(reward + gamma*max_next)\nprint('Updated Q:', Q[s][a])",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is a joint action in multi-agent planning?",
+      "a": "A tuple containing the individual actions chosen by each agent at the same time step."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do agents need memory?",
+      "a": "To retain useful information from past interactions that can guide future decisions."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the difference between centralized and decentralized planning.",
+      "a": "Centralized planning computes a single policy for all agents using global information, while decentralized planning lets each agent compute its own policy using local observations, possibly with limited communication."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does exponential decay affect an agent’s memory representation?",
+      "a": "Older entries are multiplied by e^{-λΔt}, gradually reducing their influence unless refreshed, which helps focus on recent relevant data."
+    },
+    {
+      "level": "advanced",
+      "q": "What is value decomposition in multi-agent reinforcement learning?",
+      "a": "It factorizes the joint Q-value into a sum of individual value functions, enabling tractable learning while preserving coordination."
+    },
+    {
+      "level": "advanced",
+      "q": "Describe a scenario where joint Q-learning fails due to the curse of dimensionality.",
+      "a": "In a system with many agents, the joint action space grows exponentially, making it infeasible to explore all action combinations and causing slow or unstable learning."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In a joint MDP, what does the transition function P(s'|s, a_1,…,a_N) represent?",
+      "options": [
+        "Reward received by agent N",
+        "Probability of moving to state s' given current state and all agents' actions",
+        "Discount factor for future rewards",
+        "Memory decay rate"
+      ],
+      "answer": 1,
+      "explanation": "The transition function gives the probability of the next state conditioned on the current state and the joint action vector."
+    },
+    {
+      "q": "Which of the following best describes exponential memory decay?",
+      "options": [
+        "M_t = M_{t-1}+λΔt",
+        "M_t = M_{t-1}\\cdot e^{-λΔt}",
+        "M_t = \\frac{M_{t-1}}{1+λΔt}",
+        "M_t = M_{t-1}\\cdot (1-λ)^{Δt}"
+      ],
+      "answer": 1,
+      "explanation": "Exponential decay multiplies the previous memory by e^{-λΔt}."
+    },
+    {
+      "q": "What is a primary advantage of value decomposition?",
+      "options": [
+        "Reduces communication overhead",
+        "Eliminates the need for a reward function",
+        "Transforms joint Q into a sum of per-agent values",
+        "Guarantees optimality in non-stationary environments"
+      ],
+      "answer": 2,
+      "explanation": "Value decomposition rewrites the joint Q as a sum of individual value functions, making learning scalable."
+    },
+    {
+      "q": "Which limitation arises from a large joint action space?",
+      "options": [
+        "Higher memory decay rates",
+        "Increased sample complexity",
+        "Reduced discount factor",
+        "Simpler policy representation"
+      ],
+      "answer": 1,
+      "explanation": "A larger joint action space requires many more samples to adequately explore, leading to higher sample complexity."
+    },
+    {
+      "q": "In the provided code, what does the variable 'max_next' represent?",
+      "options": [
+        "Maximum reward observed so far",
+        "Maximum Q-value for the next state over all joint actions",
+        "Learning rate",
+        "Discount factor"
+      ],
+      "answer": 1,
+      "explanation": "'max_next' is computed as the maximum Q-value for the next state across all possible joint actions, used in the Bellman update."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

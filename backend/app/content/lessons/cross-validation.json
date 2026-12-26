@@ -1,0 +1,146 @@
+{
+  "summary": "Cross-validation estimates a model’s predictive performance by repeatedly training and testing on different data splits, reducing variance of the evaluation metric.",
+  "why": "A single train-test split can give misleading results due to random variation; cross-validation provides a more reliable estimate of how the model will behave on unseen data, guiding model selection and hyper-parameter tuning.",
+  "intuition": "Imagine tasting a soup by sampling spoonfuls from different parts of the pot rather than just the top; you get a better sense of the overall flavor. Similarly, cross-validation samples multiple “spoonfuls” (folds) of the dataset to gauge overall performance.",
+  "math": [
+    {
+      "title": "k-fold estimate",
+      "latex": "\\hat{R}_{CV}=\\frac{1}{k}\\sum_{i=1}^{k}L\\bigl(f_{-i}(X_i),Y_i\\bigr)",
+      "explanation": "The average loss over the k held-out folds, where \\(f_{-i}\\) is trained without fold i."
+    },
+    {
+      "title": "Leave-One-Out (LOO) variance",
+      "latex": "\\operatorname{Var}(\\hat{R}_{LOO})=\\frac{1}{n^2}\\sum_{i=1}^{n}\\bigl(L_i-\\bar{L}\\bigr)^2",
+      "explanation": "When each fold contains a single observation, the variance of the estimate depends on the spread of individual losses."
+    }
+  ],
+  "steps": [
+    "Shuffle the dataset randomly (or use a predefined random seed).",
+    "Split the data into k equal-sized folds (commonly k=5 or 10).",
+    "For each fold i: train the model on the union of all other folds and evaluate on fold i, recording the performance metric.",
+    "Aggregate the k performance values (e.g., compute their mean).",
+    "Optionally compute the standard deviation to assess stability.",
+    "If needed, repeat the whole k-fold procedure with different random splits (repeated CV).",
+    "Select the model/hyper-parameters that achieve the best average metric.",
+    "Report the mean ± standard deviation as the final estimate."
+  ],
+  "assumptions": [
+    "Data points are independent and identically distributed (i.i.d.).",
+    "Each fold is representative of the overall distribution.",
+    "No data leakage between training and validation folds."
+  ],
+  "advantages": [
+    "Reduces variance compared to a single split.",
+    "Makes efficient use of limited data.",
+    "Provides insight into model stability across different subsets."
+  ],
+  "limitations": [
+    "Computationally more expensive than a single train-test split.",
+    "May still be biased for highly imbalanced data unless stratified.",
+    "LOO can have high variance for noisy models."
+  ],
+  "use_cases": [
+    "Choosing between competing algorithms.",
+    "Tuning hyper-parameters (grid or random search).",
+    "Estimating generalisation error when data are scarce."
+  ],
+  "mistakes": [
+    "Using the same data for hyper-parameter tuning and final evaluation without an outer loop.",
+    "Forgetting to stratify folds for classification with imbalanced classes.",
+    "Leakage: preprocessing (e.g., scaling) performed on the whole dataset before splitting."
+  ],
+  "example": "Suppose we have 8 labeled points and use 4-fold CV. After shuffling we obtain folds: F1={1,2}, F2={3,4}, F3={5,6}, F4={7,8}. For fold 1 we train on points 3-8 and test on 1-2, obtaining accuracy 0.9. Repeating for the other folds yields accuracies 0.8, 0.75, 0.85. The cross-validated accuracy is (0.9+0.8+0.75+0.85)/4 = 0.825.",
+  "code": "import numpy as np\nfrom sklearn.model_selection import KFold\nfrom sklearn.datasets import load_iris\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import accuracy_score\n\nX, y = load_iris(return_X_y=True)\nkf = KFold(n_splits=5, shuffle=True, random_state=42)\naccs = []\nfor train_idx, test_idx in kf.split(X):\n    X_train, X_test = X[train_idx], X[test_idx]\n    y_train, y_test = y[train_idx], y[test_idx]\n    model = LogisticRegression(max_iter=200)\n    model.fit(X_train, y_train)\n    preds = model.predict(X_test)\n    accs.append(accuracy_score(y_test, preds))\nprint('CV accuracy:', np.mean(accs), '+/-', np.std(accs))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main purpose of cross-validation?",
+      "a": "To obtain a more reliable estimate of a model’s performance on unseen data."
+    },
+    {
+      "level": "beginner",
+      "q": "How many folds are commonly used in k-fold cross-validation?",
+      "a": "5 or 10 folds are typical choices."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why might you prefer stratified k-fold over plain k-fold for classification?",
+      "a": "Stratified k-fold preserves the class distribution in each fold, reducing bias for imbalanced datasets."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the computational cost of k-fold CV relative to a single train-test split?",
+      "a": "It is roughly k times higher because the model is trained k separate times."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the bias-variance trade-off when increasing k in k-fold CV.",
+      "a": "Larger k (e.g., LOOCV) reduces bias because training sets are larger, but variance of the estimate can increase due to higher correlation between folds."
+    },
+    {
+      "level": "advanced",
+      "q": "How does nested cross-validation prevent optimistic bias during hyper-parameter tuning?",
+      "a": "An outer CV loop evaluates model performance, while an inner CV loop selects hyper-parameters; the outer test folds remain untouched by tuning, giving an unbiased estimate."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In 5-fold cross-validation, each training set contains what fraction of the data?",
+      "options": [
+        "80%",
+        "60%",
+        "20%",
+        "100%"
+      ],
+      "answer": 0,
+      "explanation": "Each fold holds out 1/5 = 20% for validation, so the training set uses the remaining 80%."
+    },
+    {
+      "q": "Which variant of cross-validation is most appropriate for time-series data?",
+      "options": [
+        "Random k-fold",
+        "Stratified k-fold",
+        "Rolling-origin (forward chaining)",
+        "Leave-One-Out"
+      ],
+      "answer": 2,
+      "explanation": "Rolling-origin respects temporal order by training on past data and testing on future data."
+    },
+    {
+      "q": "What is a common pitfall when using cross-validation for model selection?",
+      "options": [
+        "Repeating the same random seed",
+        "Performing feature scaling on the whole dataset before splitting",
+        "Using more folds than samples",
+        "Reporting only the maximum score"
+      ],
+      "answer": 1,
+      "explanation": "Scaling before the split leaks information from the validation folds into training, inflating performance."
+    },
+    {
+      "q": "If you have 1000 samples and use 10-fold CV, how many samples are used for validation in each fold?",
+      "options": [
+        "100",
+        "10",
+        "900",
+        "50"
+      ],
+      "answer": 0,
+      "explanation": "10-fold CV holds out 1/10 of the data per fold, i.e., 100 samples."
+    },
+    {
+      "q": "Which statement about Leave-One-Out CV is true?",
+      "options": [
+        "It has the lowest computational cost among CV methods",
+        "It always yields the lowest variance estimate",
+        "It uses the entire dataset for training in each iteration except one sample",
+        "It cannot be used for regression problems"
+      ],
+      "answer": 2,
+      "explanation": "In LOOCV each iteration trains on all data except a single observation, which is used for validation."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

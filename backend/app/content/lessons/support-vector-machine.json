@@ -1,0 +1,153 @@
+{
+  "summary": "Support Vector Machines (SVM) are supervised learning models that find the optimal separating hyperplane between classes, maximizing the margin around it.",
+  "why": "SVMs often achieve high accuracy with relatively little data and are robust to over-fitting, making them a solid first choice for many binary classification problems.",
+  "intuition": "Imagine you have a tablecloth and two groups of marbles on it. You want to stretch a straight line (the cloth’s edge) so that the marbles of each group are on opposite sides and the line is as far away as possible from the nearest marble of either group—this maximizes the safety margin, just like an SVM’s decision boundary.",
+  "math": [
+    {
+      "title": "Margin",
+      "latex": "\\gamma = \\frac{2}{\\|\\mathbf{w}\\|}",
+      "explanation": "The margin is the distance between the two supporting hyperplanes; maximizing it is equivalent to minimizing the norm of the weight vector \\(\\mathbf{w}\\)."
+    },
+    {
+      "title": "Primal Optimization",
+      "latex": "\\min_{\\mathbf{w},b}\\ \\frac{1}{2}\\|\\mathbf{w}\\|^2 \\quad\\text{s.t.}\\ y_i(\\mathbf{w}^\\top\\mathbf{x}_i + b) \\ge 1",
+      "explanation": "Find the weight vector and bias that separate the data while keeping the margin as large as possible."
+    },
+    {
+      "title": "Dual Formulation",
+      "latex": "\\max_{\\alpha}\\ \\sum_{i=1}^n \\alpha_i - \\frac{1}{2}\\sum_{i,j}\\alpha_i\\alpha_j y_i y_j \\mathbf{x}_i^\\top\\mathbf{x}_j \\quad\\text{s.t.}\\ 0\\le\\alpha_i\\le C,\\ \\sum_i \\alpha_i y_i =0",
+      "explanation": "The dual uses Lagrange multipliers \\(\\alpha_i\\); only data points with \\(\\alpha_i>0\\) (support vectors) influence the solution."
+    },
+    {
+      "title": "Kernel Trick",
+      "latex": "K(\\mathbf{x}_i,\\mathbf{x}_j)=\\phi(\\mathbf{x}_i)^\\top\\phi(\\mathbf{x}_j)",
+      "explanation": "By replacing the inner product with a kernel function, SVM can create nonlinear decision boundaries without explicit mapping."
+    }
+  ],
+  "steps": [
+    "Represent each example as a feature vector.",
+    "Choose a kernel (linear, polynomial, RBF, etc.) and a regularization parameter C.",
+    "Solve the convex optimization problem to find the support vectors and coefficients.",
+    "Construct the decision function f(x)=\\sum_i \\alpha_i y_i K(x_i,x)+b.",
+    "Classify a new point by the sign of f(x)."
+  ],
+  "assumptions": [
+    "Data are (approximately) separable in some feature space",
+    "Classes are balanced enough for a single hyperplane to be useful",
+    "Features are scaled similarly"
+  ],
+  "advantages": [
+    "Works well on high-dimensional data",
+    "Effective with clear margin of separation",
+    "Can use kernels to model complex boundaries"
+  ],
+  "limitations": [
+    "Training scales poorly with very large datasets (O(n^3))",
+    "Choice of kernel and C requires tuning",
+    "Sensitive to noisy/outlier points"
+  ],
+  "use_cases": [
+    "Text classification with TF-IDF vectors",
+    "Image recognition with handcrafted features",
+    "Bioinformatics (e.g., gene expression classification)"
+  ],
+  "mistakes": [
+    "Skipping feature scaling before training",
+    "Setting C too high, causing over-fit to outliers",
+    "Using a linear kernel when data are highly nonlinear"
+  ],
+  "example": "Consider three 2-D points: A(2,2) label +1, B(4,4) label +1, C(2,4) label -1. A linear SVM finds the line x_2 = 3 as the decision boundary. The margin is 1 unit; support vectors are A and C. For a new point (3,3), f(x)=0 so it is classified as +1 (by convention).",
+  "code": "import numpy as np\nfrom sklearn import svm\nX = np.array([[2,2],[4,4],[2,4]])\ny = np.array([1,1,-1])\nclf = svm.SVC(kernel='linear', C=1e6)  # hard-margin approx.\nclf.fit(X, y)\nprint('Support vectors:', clf.support_vectors_)\nprint('Decision function for (3,3):', clf.decision_function([[3,3]]))\nprint('Predicted label:', clf.predict([[3,3]]))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main goal of an SVM?",
+      "a": "To find the hyperplane that maximizes the margin between classes."
+    },
+    {
+      "level": "beginner",
+      "q": "What are support vectors?",
+      "a": "The training samples that lie on the margin and directly determine the position of the optimal hyperplane."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does the kernel trick enable non-linear classification?",
+      "a": "It replaces the inner product with a kernel function, implicitly mapping data to a higher-dimensional space where a linear separator may exist."
+    },
+    {
+      "level": "intermediate",
+      "q": "What effect does increasing the regularization parameter C have?",
+      "a": "A larger C penalizes misclassifications more strongly, leading to a narrower margin and potentially over-fitting."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the relationship between the primal and dual SVM formulations.",
+      "a": "The dual is derived via Lagrange multipliers from the primal; solving the dual yields the same optimal hyperplane but expressed in terms of support-vector coefficients, allowing kernel substitution."
+    },
+    {
+      "level": "advanced",
+      "q": "Why is SVM training complexity O(n^3) and how can it be mitigated?",
+      "a": "Because solving the quadratic programming problem involves operations on the n×n kernel matrix; using linear SVMs, stochastic gradient methods, or approximations like SMO reduces runtime."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which term in the SVM objective controls the trade-off between margin size and classification errors?",
+      "options": [
+        "Kernel function",
+        "Regularization parameter C",
+        "Learning rate",
+        "Number of support vectors"
+      ],
+      "answer": 1,
+      "explanation": "C penalizes slack variables; a larger C reduces tolerance for errors, shrinking the margin."
+    },
+    {
+      "q": "In a linear SVM, the decision boundary is defined by:",
+      "options": [
+        "w·x + b = 0",
+        "w·x = b",
+        "w·x - b = 1",
+        "w·x + b = 1"
+      ],
+      "answer": 0,
+      "explanation": "The hyperplane separating the classes satisfies w·x + b = 0."
+    },
+    {
+      "q": "Which kernel corresponds to mapping data into an infinite-dimensional space?",
+      "options": [
+        "Linear kernel",
+        "Polynomial kernel",
+        "RBF (Gaussian) kernel",
+        "Sigmoid kernel"
+      ],
+      "answer": 2,
+      "explanation": "The RBF kernel computes exp(-γ||x-x'|^2) and implicitly represents an infinite-dimensional feature space."
+    },
+    {
+      "q": "What happens to the SVM solution if all training points are scaled by a factor of 2?",
+      "options": [
+        "The margin doubles",
+        "The margin halves",
+        "The hyperplane stays the same",
+        "C must be doubled"
+      ],
+      "answer": 2,
+      "explanation": "Scaling all features by a constant scales w accordingly, leaving the hyperplane (w·x+b=0) unchanged."
+    },
+    {
+      "q": "Which of the following is NOT a typical advantage of SVMs?",
+      "options": [
+        "Good performance on high-dimensional data",
+        "Fast training on millions of samples",
+        "Ability to use custom kernels",
+        "Robustness to over-fitting"
+      ],
+      "answer": 1,
+      "explanation": "SVM training scales poorly with very large datasets, making it slower compared to some other algorithms."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "svm",
+  "visualizer": null
+}

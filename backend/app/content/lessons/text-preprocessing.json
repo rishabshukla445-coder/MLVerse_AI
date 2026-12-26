@@ -1,0 +1,150 @@
+{
+  "summary": "Text preprocessing cleans raw text and converts it into a structured form suitable for NLP models.",
+  "why": "Raw text contains noise such as punctuation, case variations, and irrelevant tokens that can confuse models, increase vocabulary size, and degrade performance. Preprocessing standardizes the data, reduces dimensionality, and improves downstream results.",
+  "intuition": "Think of a messy kitchen before cooking: you wash, chop, and organize ingredients before starting a recipe. Similarly, preprocessing washes and chops text so the model can ‘cook’ meaningful patterns.",
+  "math": [
+    {
+      "title": "Term Frequency (TF)",
+      "latex": "\\text{TF}(t,d)=\\frac{f_{t,d}}{\\sum_{t' \\in d} f_{t',d}}",
+      "explanation": "The frequency of term t in document d divided by total term count in d."
+    },
+    {
+      "title": "Inverse Document Frequency (IDF)",
+      "latex": "\\text{IDF}(t)=\\log\\frac{N}{|\\{d \\in D : t \\in d\\}|}",
+      "explanation": "Log of total documents N over number of documents containing term t, measuring term rarity."
+    },
+    {
+      "title": "TF-IDF weighting",
+      "latex": "\\text{TF-IDF}(t,d)=\\text{TF}(t,d)\\times\\text{IDF}(t)",
+      "explanation": "Combines TF and IDF to highlight important words while down-weighting common ones."
+    }
+  ],
+  "steps": [
+    "Lowercase all characters to remove case sensitivity.",
+    "Remove punctuation and non-alphabetic symbols.",
+    "Tokenize the text into words or subwords using whitespace or a tokenizer library.",
+    "Optionally remove stop words that carry little semantic weight.",
+    "Apply stemming or lemmatization to reduce words to their base forms.",
+    "Convert tokens to numerical representations (e.g., bag-of-words or TF-IDF vectors).",
+    "(Optional) Pad or truncate sequences to a fixed length for deep models."
+  ],
+  "assumptions": [
+    "Text is in a known language with a defined alphabet.",
+    "Stop-word list is appropriate for the domain.",
+    "Stemming/lemmatization tools have reasonable coverage."
+  ],
+  "advantages": [
+    "Reduces vocabulary size, speeding up training.",
+    "Improves model accuracy by removing noise.",
+    "Makes results more interpretable."
+  ],
+  "limitations": [
+    "Aggressive cleaning can delete useful information (e.g., negations).",
+    "Stemming may produce non-standard words.",
+    "Language-specific rules are needed for multilingual corpora."
+  ],
+  "use_cases": [
+    "Sentiment analysis on product reviews.",
+    "Topic modeling of news articles.",
+    "Preparing inputs for transformer-based language models."
+  ],
+  "mistakes": [
+    "Removing all punctuation, losing emoticons that convey sentiment.",
+    "Using a stop-word list from a different language.",
+    "Applying stemming before tokenization, causing token mismatches."
+  ],
+  "example": "Original sentence: \"I love this product!!! It's amazing, and cheap.\"\\nStep 1 (lowercase): \"i love this product!!! it's amazing, and cheap.\"\\nStep 2 (remove punctuation): \"i love this product its amazing and cheap\"\\nStep 3 (tokenize): [\"i\",\"love\",\"this\",\"product\",\"its\",\"amazing\",\"and\",\"cheap\"]\\nStep 4 (remove stop words): [\"love\",\"product\",\"amazing\",\"cheap\"]\\nStep 5 (lemmatize): [\"love\",\"product\",\"amazing\",\"cheap\"]\\nResulting bag-of-words vector (vocab order: love, product, amazing, cheap): [1,1,1,1]",
+  "code": "import re\nfrom sklearn.feature_extraction.text import TfidfVectorizer\n\ndef preprocess(text):\n    text = text.lower()\n    text = re.sub(r\"[^a-z\\s]\", \"\", text)  # keep letters and spaces\n    tokens = text.split()\n    stop_words = {'i','this','its','and','the','a','an'}\n    tokens = [t for t in tokens if t not in stop_words]\n    return \" \".join(tokens)\n\ncorpus = [\n    \"I love this product!!! It's amazing, and cheap.\",\n    \"The product is not good; I dislike it.\"\n]\nclean = [preprocess(s) for s in corpus]\nvectorizer = TfidfVectorizer()\nX = vectorizer.fit_transform(clean)\nprint(vectorizer.get_feature_names_out())\nprint(X.toarray())",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the purpose of tokenization?",
+      "a": "To split raw text into smaller units (tokens) like words or subwords so that models can process them."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we lowercase text during preprocessing?",
+      "a": "Lowercasing removes case variations, reducing vocabulary size and preventing the same word in different cases from being treated as distinct tokens."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the difference between stemming and lemmatization.",
+      "a": "Stemming crudely chops word endings (e.g., \"running\" → \"run\"), often producing non-dictionary forms, while lemmatization uses morphological analysis to return the proper base form (e.g., \"running\" → \"run\") based on part-of-speech."
+    },
+    {
+      "level": "intermediate",
+      "q": "When would you prefer TF-IDF over raw term counts?",
+      "a": "TF-IDF down-weights very common words and highlights discriminative terms, which improves performance for tasks like document classification where raw counts would be dominated by stop words."
+    },
+    {
+      "level": "advanced",
+      "q": "How does subword tokenization (e.g., BPE) help with out-of-vocabulary words?",
+      "a": "Byte-Pair Encoding builds a vocabulary of frequent character n-grams; rare or unseen words are represented as a sequence of known subword units, allowing the model to handle any word without an explicit OOV token."
+    },
+    {
+      "level": "advanced",
+      "q": "What are the trade-offs of aggressive stop-word removal in sentiment analysis?",
+      "a": "Removing stop words reduces noise and dimensionality, but many stop words (e.g., \"not\", \"no\") carry sentiment polarity; aggressive removal can erase crucial negation cues, harming model accuracy."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which step typically comes first in text preprocessing?",
+      "options": [
+        "Tokenization",
+        "Lowercasing",
+        "Stop-word removal",
+        "Stemming"
+      ],
+      "answer": 1,
+      "explanation": "Lowercasing is usually applied before any token-level operations to ensure uniform case."
+    },
+    {
+      "q": "What does the IDF component of TF-IDF measure?",
+      "options": [
+        "How often a term appears in a document",
+        "The rarity of a term across the corpus",
+        "The total number of documents",
+        "The length of a document"
+      ],
+      "answer": 1,
+      "explanation": "IDF quantifies how rare a term is across all documents, giving higher weight to less frequent terms."
+    },
+    {
+      "q": "Which of the following is a potential downside of stemming?",
+      "options": [
+        "Produces non-dictionary words",
+        "Requires language-specific POS tags",
+        "Increases vocabulary size",
+        "Preserves punctuation"
+      ],
+      "answer": 0,
+      "explanation": "Stemming often yields truncated forms that are not valid words, which can affect interpretability."
+    },
+    {
+      "q": "In BPE tokenization, what is merged to form a new token?",
+      "options": [
+        "Whole words",
+        "Characters only",
+        "Frequent character pairs",
+        "Sentences"
+      ],
+      "answer": 2,
+      "explanation": "BPE iteratively merges the most frequent adjacent character (or subword) pairs to create new tokens."
+    },
+    {
+      "q": "Why might you keep punctuation when preprocessing tweets for sentiment analysis?",
+      "options": [
+        "Punctuation never affects sentiment",
+        "Emoticons and exclamation marks convey strong sentiment",
+        "Punctuation increases vocabulary size",
+        "Stop-word lists handle punctuation"
+      ],
+      "answer": 1,
+      "explanation": "In social media, punctuation like \"!!!\" or emoticons often carries sentiment intensity and should be retained."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

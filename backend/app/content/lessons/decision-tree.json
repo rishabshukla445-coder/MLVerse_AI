@@ -1,0 +1,136 @@
+{
+  "summary": "A decision tree classifies examples by asking a sequence of yes or no questions about the features, ending in a leaf that holds the prediction.",
+  "why": "Trees mirror how people make decisions, need almost no preprocessing and can model non-linear relationships and feature interactions.",
+  "intuition": "At each node the algorithm looks for the single question (feature and threshold) that splits the data into groups that are as pure as possible. It repeats on each group until the groups are pure or a stopping rule is hit.",
+  "math": [
+    {
+      "title": "Gini impurity",
+      "latex": "G = 1 - \\sum_{k=1}^{K} p_k^2",
+      "explanation": "p_k is the share of class k in the node. G is 0 for a pure node and largest when classes are evenly mixed."
+    },
+    {
+      "title": "Entropy",
+      "latex": "H = -\\sum_{k=1}^{K} p_k \\log_2 p_k",
+      "explanation": "An alternative impurity measure from information theory."
+    },
+    {
+      "title": "Information gain of a split",
+      "latex": "\\text{Gain} = H(\\text{parent}) - \\sum_{j} \\frac{n_j}{n} H(\\text{child}_j)",
+      "explanation": "The split with the largest reduction in impurity is chosen. The same idea works with Gini."
+    }
+  ],
+  "steps": [
+    "Start with all training data in the root node.",
+    "For every feature and candidate threshold compute the impurity decrease of the split.",
+    "Choose the best split and create two child nodes.",
+    "Repeat recursively on each child.",
+    "Stop at max depth, minimum samples, or when a node is pure.",
+    "Predict by following the questions down to a leaf and returning its majority class."
+  ],
+  "assumptions": [
+    "Features are informative enough for axis-aligned splits.",
+    "Training data represents the future data."
+  ],
+  "advantages": [
+    "Easy to interpret and visualise.",
+    "No scaling needed.",
+    "Handles numeric and categorical data and non-linear patterns."
+  ],
+  "limitations": [
+    "Overfits easily when grown deep.",
+    "Unstable: small data changes can change the tree.",
+    "Axis-aligned splits approximate diagonal boundaries poorly."
+  ],
+  "use_cases": [
+    "Loan approval rules.",
+    "Customer segmentation rules.",
+    "Medical triage flowcharts."
+  ],
+  "example": "Given 10 patients, 6 sick and 4 healthy, Gini = 1 - 0.6^2 - 0.4^2 = 0.48. Splitting on temperature > 38 gives a left node of 5 sick and 0 healthy (Gini 0) and a right node of 1 sick and 4 healthy (Gini 0.32). The weighted Gini is 0.16, a large improvement.",
+  "code": "from sklearn.datasets import load_iris\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier, export_text\n\nX, y = load_iris(return_X_y=True, as_frame=True)\nX_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)\n\ntree = DecisionTreeClassifier(max_depth=3, random_state=42).fit(X_tr, y_tr)\nprint('accuracy:', tree.score(X_te, y_te))\nprint(export_text(tree, feature_names=list(X.columns)))",
+  "mistakes": [
+    "Growing the tree with no depth limit and trusting training accuracy.",
+    "Using feature importances from a deep overfit tree.",
+    "Expecting smooth probability estimates from a single tree."
+  ],
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is a leaf node?",
+      "a": "A node with no further splits. It holds the prediction, usually the majority class or the mean target."
+    },
+    {
+      "level": "intermediate",
+      "q": "Gini or entropy: which one should I use?",
+      "a": "They give very similar trees in practice. Gini is slightly cheaper to compute because it has no logarithm."
+    },
+    {
+      "level": "intermediate",
+      "q": "How do you prevent overfitting in a tree?",
+      "a": "Limit max_depth, require a minimum number of samples per split or leaf, use cost-complexity pruning, or use an ensemble such as a random forest."
+    },
+    {
+      "level": "advanced",
+      "q": "Why are trees high variance?",
+      "a": "Each split depends on the data that reached the node, so a small change near the root alters everything below it. Bagging reduces this variance."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does each internal node in a decision tree represent?",
+      "options": [
+        "A possible class label",
+        "A feature test that splits the data",
+        "A leaf node with a prediction",
+        "A probability distribution"
+      ],
+      "answer": 1,
+      "explanation": "An internal node corresponds to a test on a feature, typically a yes/no question that partitions the data."
+    },
+    {
+      "q": "In a binary decision tree, what does a leaf node contain?",
+      "options": [
+        "A split criterion",
+        "A feature name",
+        "A class label or regression value",
+        "A threshold value"
+      ],
+      "answer": 2,
+      "explanation": "Leaf nodes store the final prediction, which can be a class label for classification or a numeric value for regression."
+    },
+    {
+      "q": "Which of the following statements about decision tree depth is true?",
+      "options": [
+        "Depth is the number of leaf nodes",
+        "Depth is the number of features used",
+        "Depth is the length of the longest path from the root to a leaf",
+        "Depth is always equal to the number of training examples"
+      ],
+      "answer": 2,
+      "explanation": "The depth of a tree is defined as the number of edges on the longest root-to-leaf path."
+    },
+    {
+      "q": "When building a decision tree, why might we stop splitting a node before it becomes pure?",
+      "options": [
+        "To increase the tree's size",
+        "To avoid overfitting and improve generalization",
+        "Because pure nodes are never useful",
+        "To ensure every leaf contains all training examples"
+      ],
+      "answer": 1,
+      "explanation": "Stopping early (pruning or setting a minimum impurity threshold) helps prevent overfitting by limiting tree complexity."
+    },
+    {
+      "q": "If a decision tree asks the question \"Is feature X > 5?\" and the answer is \"yes\", what type of split is being performed?",
+      "options": [
+        "Categorical split",
+        "Numerical threshold split",
+        "Missing-value split",
+        "Multi-way split"
+      ],
+      "answer": 1,
+      "explanation": "The question compares a numeric feature to a threshold, which is a numerical threshold split."
+    }
+  ],
+  "explorer": "decision_tree"
+}

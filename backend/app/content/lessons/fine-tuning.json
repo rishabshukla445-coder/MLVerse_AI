@@ -1,0 +1,150 @@
+{
+  "summary": "Fine-tuning adapts a pre-trained transformer to a specific downstream task by continuing gradient-based training on task-specific data.",
+  "why": "It leverages the rich linguistic knowledge captured during large-scale pre-training, dramatically reducing the amount of labeled data and compute needed to achieve state-of-the-art performance on many NLP problems.",
+  "intuition": "Think of a transformer as a chef who has mastered general cooking techniques. Fine-tuning is like teaching that chef to specialize in a particular cuisine—only a few extra recipes are needed because the fundamentals are already known.",
+  "math": [
+    {
+      "title": "Cross-entropy loss",
+      "latex": "\\mathcal{L}= -\\sum_{i} y_i \\log \\hat{y}_i",
+      "explanation": "Measures the discrepancy between the true label distribution y and the model's predicted probabilities \\hat{y} for each token or class."
+    },
+    {
+      "title": "Gradient update",
+      "latex": "\\theta_{t+1}=\\theta_t-\\eta \\nabla_{\\theta}\\mathcal{L}",
+      "explanation": "Standard SGD/Adam step that adjusts all transformer parameters \\theta using learning rate \\eta."
+    },
+    {
+      "title": "Learning-rate schedule (linear warmup + decay)",
+      "latex": "\\eta_{step}=\\eta_{max}\\times\\frac{step}{warmup}\\;\\text{if }step\\le warmup\\;\\text{else}\\;\\eta_{max}\\times(1-\\frac{step-warmup}{total-warmup})",
+      "explanation": "Prevents catastrophic forgetting by starting with a small learning rate and gradually reducing it."
+    }
+  ],
+  "steps": [
+    "Load a pre-trained transformer checkpoint (e.g., BERT-base).",
+    "Add a task-specific head (e.g., classification linear layer).",
+    "Prepare a labeled dataset and tokenize it with the same tokenizer used in pre-training.",
+    "Define loss (cross-entropy) and an optimizer (AdamW) with a small learning rate and warm-up schedule.",
+    "Run a few epochs, updating all parameters (or optionally freezing lower layers).",
+    "Monitor validation metrics and apply early stopping if needed.",
+    "Save the fine-tuned model for inference."
+  ],
+  "assumptions": [
+    "The pre-trained model was trained on a large, general corpus.",
+    "Task data is in the same language and tokenization scheme.",
+    "Model capacity is sufficient for the downstream task."
+  ],
+  "advantages": [
+    "Requires far less labeled data than training from scratch.",
+    "Retains broad linguistic knowledge while adapting to specifics.",
+    "Often achieves higher accuracy with lower compute."
+  ],
+  "limitations": [
+    "Risk of catastrophic forgetting if learning rate is too high.",
+    "May still need substantial data for highly specialized domains.",
+    "Large models can be memory-intensive during fine-tuning."
+  ],
+  "use_cases": [
+    "Sentiment analysis on product reviews",
+    "Named-entity recognition for medical texts",
+    "Legal document classification"
+  ],
+  "mistakes": [
+    "Using a learning rate that’s too large, causing divergence.",
+    "Fine-tuning for too many epochs, leading to over-fitting.",
+    "Neglecting to match the tokenizer or sequence length of the pre-trained model."
+  ],
+  "example": "Suppose we fine-tune BERT-base (hidden size 768) for binary sentiment classification. We add a linear head (768→2). On a tiny dataset of 4 examples, after one epoch with batch size 2, learning rate 2e-5, the loss drops from ~0.69 to ~0.45, and the model predicts the correct label for 3 of the 4 examples.",
+  "code": "import torch\nfrom transformers import AutoModelForSequenceClassification, AutoTokenizer, Trainer, TrainingArguments\nmodel_name='bert-base-uncased'\nmodel=AutoModelForSequenceClassification.from_pretrained(model_name,num_labels=2)\ntokenizer=AutoTokenizer.from_pretrained(model_name)\ntexts=['I love this product','Terrible experience']\nlabels=[1,0]\nenc=tokenizer(texts,padding=True,truncation=True,return_tensors='pt')\nclass SimpleDataset(torch.utils.data.Dataset):\n    def __len__(self):return len(labels)\n    def __getitem__(self,idx):\n        item={k: v[idx] for k,v in enc.items()}\n        item['labels']=torch.tensor(labels[idx])\n        return item\ndataset=SimpleDataset()\nargs=TrainingArguments(output_dir='./tmp',num_train_epochs=1,per_device_train_batch_size=2,learning_rate=2e-5,weight_decay=0.01,logging_steps=1)\ntrainer=Trainer(model=model,args=args,train_dataset=dataset)\ntrainer.train()\n",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is fine-tuning in the context of transformers?",
+      "a": "Continuing training of a pre-trained transformer on a smaller, task-specific dataset to adapt it to a new problem."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we usually add a new head to a pre-trained model during fine-tuning?",
+      "a": "The head maps the model's hidden representations to the output space required by the downstream task (e.g., class logits)."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does a linear learning-rate warm-up help during fine-tuning?",
+      "a": "It starts with a small learning rate, preventing large gradient updates that could destroy the pre-trained weights, then gradually increases to the target rate."
+    },
+    {
+      "level": "intermediate",
+      "q": "When might you freeze lower layers of a transformer during fine-tuning?",
+      "a": "When the downstream task is small or similar to the pre-training data, freezing reduces over-fitting and computational cost."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the trade-off between full-model fine-tuning and parameter-efficient methods like LoRA or adapters.",
+      "a": "Full-model fine-tuning updates all weights, yielding maximal capacity but high memory and risk of forgetting; parameter-efficient methods add small trainable modules, keeping most weights fixed, which saves memory and preserves general knowledge but may achieve slightly lower performance on very divergent tasks."
+    },
+    {
+      "level": "advanced",
+      "q": "What is catastrophic forgetting and how can it be mitigated during fine-tuning?",
+      "a": "Catastrophic forgetting is the loss of pre-trained knowledge when fine-tuning aggressively. Mitigation strategies include using a low learning rate, applying weight decay, employing gradual unfreezing, or mixing in a small amount of the original pre-training data (rehearsal)."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which optimizer is most commonly used for fine-tuning transformers?",
+      "options": [
+        "SGD",
+        "Adam",
+        "AdamW",
+        "RMSprop"
+      ],
+      "answer": 2,
+      "explanation": "AdamW decouples weight decay from the gradient update and works well with transformer architectures."
+    },
+    {
+      "q": "What is the typical purpose of a warm-up phase in the learning-rate schedule?",
+      "options": [
+        "To speed up convergence",
+        "To prevent early divergence of weights",
+        "To increase batch size gradually",
+        "To reduce model size"
+      ],
+      "answer": 1,
+      "explanation": "Warm-up starts with a small learning rate, protecting the pre-trained weights from large updates."
+    },
+    {
+      "q": "If you have a very small downstream dataset, which fine-tuning strategy is advisable?",
+      "options": [
+        "Train all layers with a high learning rate",
+        "Freeze all layers and only train the head",
+        "Use a large batch size",
+        "Increase the number of epochs to thousands"
+      ],
+      "answer": 1,
+      "explanation": "Freezing lower layers and training only the task-specific head reduces over-fitting on tiny data."
+    },
+    {
+      "q": "Which of the following is NOT a common limitation of fine-tuning large transformers?",
+      "options": [
+        "High memory consumption",
+        "Risk of catastrophic forgetting",
+        "Need for massive labeled data",
+        "Long inference time"
+      ],
+      "answer": 2,
+      "explanation": "Fine-tuning actually reduces the need for massive labeled data compared to training from scratch."
+    },
+    {
+      "q": "Parameter-efficient fine-tuning methods (e.g., LoRA) primarily aim to:",
+      "options": [
+        "Increase model depth",
+        "Reduce the number of trainable parameters",
+        "Replace the attention mechanism",
+        "Eliminate the need for tokenization"
+      ],
+      "answer": 1,
+      "explanation": "Methods like LoRA add low-rank adapters, keeping most of the original model frozen and thus reducing trainable parameters."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

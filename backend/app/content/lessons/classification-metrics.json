@@ -1,0 +1,139 @@
+{
+  "summary": "Classification metrics summarise how often a classifier is right and what kinds of mistakes it makes. Accuracy, precision, recall, F1 and ROC-AUC each emphasise different things.",
+  "why": "Accuracy can mislead on imbalanced data. If 99% of emails are not spam, a model that always says not spam is 99% accurate and useless.",
+  "intuition": "Start from the confusion matrix. Precision asks: of everything flagged positive, how much was truly positive? Recall asks: of all true positives, how many did we catch?",
+  "math": [
+    {
+      "title": "Confusion matrix counts",
+      "latex": "TP,\\ FP,\\ TN,\\ FN",
+      "explanation": "True and false positives and negatives, counted at a chosen threshold."
+    },
+    {
+      "title": "Precision and recall",
+      "latex": "\\text{Precision}=\\frac{TP}{TP+FP},\\quad \\text{Recall}=\\frac{TP}{TP+FN}",
+      "explanation": "Precision measures the cost of false alarms and recall measures the cost of missed cases."
+    },
+    {
+      "title": "F1 score",
+      "latex": "F_1 = \\frac{2\\,\\text{Precision}\\,\\text{Recall}}{\\text{Precision}+\\text{Recall}}",
+      "explanation": "Harmonic mean, which is low if either precision or recall is low."
+    },
+    {
+      "title": "Accuracy",
+      "latex": "\\text{Accuracy}=\\frac{TP+TN}{TP+TN+FP+FN}",
+      "explanation": "Share of all predictions that are right."
+    }
+  ],
+  "steps": [
+    "Predict probabilities or labels on held-out data.",
+    "Choose a threshold (0.5 by default).",
+    "Build the confusion matrix.",
+    "Compute precision, recall, F1 and accuracy.",
+    "Sweep thresholds to draw the ROC curve and compute AUC."
+  ],
+  "assumptions": [
+    "Evaluation data reflects the real class balance.",
+    "The cost of FP and FN is understood."
+  ],
+  "advantages": [
+    "Each metric exposes a different failure mode.",
+    "ROC-AUC is threshold independent."
+  ],
+  "limitations": [
+    "Accuracy hides imbalance.",
+    "ROC-AUC can look optimistic on very imbalanced data; precision-recall curves help.",
+    "Metrics at a threshold depend on that threshold."
+  ],
+  "use_cases": [
+    "Fraud detection (favour recall).",
+    "Spam filtering (favour precision).",
+    "Medical screening (favour recall)."
+  ],
+  "example": "TP = 3, FP = 3, TN = 2, FN = 2 gives precision 3/6 = 50% and recall 3/5 = 60%. F1 = 2 x 0.5 x 0.6 / 1.1 = 0.545. Accuracy = 5/10 = 50%.",
+  "code": "from sklearn.metrics import classification_report, confusion_matrix, roc_auc_score\n\ny_true = [1, 1, 1, 1, 1, 0, 0, 0, 0, 0]\ny_pred = [1, 1, 1, 0, 0, 1, 1, 1, 0, 0]\nprint(confusion_matrix(y_true, y_pred))\nprint(classification_report(y_true, y_pred))",
+  "mistakes": [
+    "Reporting accuracy on imbalanced data.",
+    "Optimising the threshold on the test set.",
+    "Averaging precision and recall without stating how (macro, micro, weighted)."
+  ],
+  "visualizer": "classification-threshold",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "Define precision and recall.",
+      "a": "Precision is TP/(TP+FP). Recall is TP/(TP+FN)."
+    },
+    {
+      "level": "intermediate",
+      "q": "When would you choose recall over precision?",
+      "a": "When missing a positive is costlier than a false alarm, such as cancer screening or fraud detection."
+    },
+    {
+      "level": "intermediate",
+      "q": "What does ROC-AUC mean?",
+      "a": "It is the probability that a randomly chosen positive example gets a higher score than a randomly chosen negative one. 0.5 is chance level."
+    },
+    {
+      "level": "advanced",
+      "q": "Why prefer a precision-recall curve on heavily imbalanced data?",
+      "a": "ROC uses the false positive rate, which stays small when negatives are abundant, hiding poor precision. Precision-recall focuses on the positive class."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which metric is most appropriate when the cost of false positives is much higher than false negatives?",
+      "options": [
+        "Accuracy",
+        "Recall",
+        "Precision",
+        "F1 score"
+      ],
+      "answer": 2,
+      "explanation": "Precision measures the proportion of positive predictions that are correct, making it suitable when false positives are costly."
+    },
+    {
+      "q": "What does the ROC-AUC score represent?",
+      "options": [
+        "The probability that the classifier ranks a random positive instance higher than a random negative one",
+        "The overall accuracy of the classifier",
+        "The harmonic mean of precision and recall",
+        "The proportion of true positives among all actual positives"
+      ],
+      "answer": 0,
+      "explanation": "ROC-AUC is the probability that a randomly chosen positive instance receives a higher score than a randomly chosen negative instance."
+    },
+    {
+      "q": "If a model has high recall but low precision, which of the following statements is true?",
+      "options": [
+        "It correctly identifies most positive cases but also predicts many negatives as positives",
+        "It correctly identifies most negative cases but misses many positives",
+        "It makes few mistakes overall",
+        "It balances false positives and false negatives equally"
+      ],
+      "answer": 0,
+      "explanation": "High recall means most actual positives are captured, while low precision indicates many of the predicted positives are actually negatives."
+    },
+    {
+      "q": "Which metric combines precision and recall into a single number that balances both?",
+      "options": [
+        "Accuracy",
+        "Specificity",
+        "F1 score",
+        "Matthews correlation coefficient"
+      ],
+      "answer": 2,
+      "explanation": "The F1 score is the harmonic mean of precision and recall, providing a single measure that balances both."
+    },
+    {
+      "q": "When the classes are highly imbalanced, which metric is generally more informative than accuracy?",
+      "options": [
+        "Precision",
+        "Recall",
+        "F1 score",
+        "All of the above"
+      ],
+      "answer": 3,
+      "explanation": "In imbalanced settings, precision, recall, and F1 score each give more insight than accuracy, so \"All of the above\" is the correct choice."
+    }
+  ]
+}

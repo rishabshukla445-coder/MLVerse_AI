@@ -1,0 +1,148 @@
+{
+  "summary": "Bagging (Bootstrap Aggregating) builds multiple versions of a predictor on bootstrapped subsets of data and averages their predictions to reduce variance.",
+  "why": "It matters because many high-capacity models (e.g., deep trees) are unstable: small changes in training data cause large changes in predictions. Bagging stabilizes them, often yielding a lower generalization error without sacrificing bias.",
+  "intuition": "Imagine asking ten friends to guess the weight of a pumpkin. Each friend looks at the pumpkin from a slightly different angle (different data sample). By averaging all ten guesses you get a more reliable estimate than any single guess alone.",
+  "math": [
+    {
+      "title": "Bootstrap sample",
+      "latex": "\\mathcal{D}_b = \\{(x_i,y_i)\\}_{i=1}^n \\text{ drawn with replacement from } \\mathcal{D}",
+      "explanation": "Each base learner is trained on a dataset of the same size as the original, but drawn with replacement, so some points appear multiple times and some not at all."
+    },
+    {
+      "title": "Bagged predictor (regression)",
+      "latex": "\\hat{f}_{bag}(x)=\\frac{1}{B}\\sum_{b=1}^{B}\\hat{f}_b(x)",
+      "explanation": "The final prediction is the simple average of the B individual models \\hat{f}_b."
+    },
+    {
+      "title": "Bagged predictor (classification)",
+      "latex": "\\hat{y}_{bag}=\\operatorname{mode}\\{\\hat{y}_1,\\dots,\\hat{y}_B\\}",
+      "explanation": "For classification we take a majority vote (mode) of the B predictions."
+    }
+  ],
+  "steps": [
+    "Draw B bootstrap samples from the original training set.",
+    "Train an identical base learner (e.g., a decision tree) on each bootstrap sample independently.",
+    "Let each trained learner produce a prediction for a new instance.",
+    "Aggregate the predictions: average for regression, majority vote for classification.",
+    "Optionally evaluate the ensemble on a validation set and tune B or base-learner hyper-parameters."
+  ],
+  "assumptions": [
+    "Base learners are high-variance and roughly unbiased",
+    "Training examples are i.i.d.",
+    "Bootstrap samples are representative of the population"
+  ],
+  "advantages": [
+    "Reduces variance without increasing bias",
+    "Parallelizable – each learner can be trained independently",
+    "Works with any learning algorithm"
+  ],
+  "limitations": [
+    "Does not help low-variance models (e.g., linear regression)",
+    "May increase computational cost linearly with B",
+    "Correlated base learners reduce the variance-reduction benefit"
+  ],
+  "use_cases": [
+    "Random Forests (bagged decision trees)",
+    "Bagged ensembles of neural networks for small datasets",
+    "Stabilizing unstable regressors like CART"
+  ],
+  "mistakes": [
+    "Using too few bootstrap replicates (B too small)",
+    "Failing to randomize features when trees are deep, leading to highly correlated learners",
+    "Averaging models with very different biases, which can increase error"
+  ],
+  "example": "Suppose we have 4 training points: (1,2), (2,4), (3,6), (4,8). We create B=3 bootstrap samples: \nSample 1: (1,2),(2,4),(2,4) → fit a simple linear model → slope≈2, intercept≈0. \nSample 2: (2,4),(3,6),(4,8) → slope≈2, intercept≈0. \nSample 3: (1,2),(3,6),(3,6) → slope≈2, intercept≈0. \nEach model predicts f(x)=2x. For a new x=5, each predicts 10; the bagged prediction is (10+10+10)/3=10. The variance is eliminated because all learners happen to be identical in this simple case, illustrating how averaging stabilizes predictions.",
+  "code": "import numpy as np\nfrom sklearn.tree import DecisionTreeRegressor\nfrom sklearn.ensemble import BaggingRegressor\n\nX = np.array([[1],[2],[3],[4]])\ny = np.array([2,4,6,8])\nbase = DecisionTreeRegressor(max_depth=1)\nbag = BaggingRegressor(base_estimator=base, n_estimators=10, random_state=42)\nbag.fit(X, y)\nprint('Bagged prediction for 5:', bag.predict([[5]]))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does bagging stand for?",
+      "a": "Bootstrap Aggregating"
+    },
+    {
+      "level": "beginner",
+      "q": "Why does bagging reduce variance?",
+      "a": "Because averaging many noisy, independent predictions cancels out random errors."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does the number of bootstrap samples B affect bias and variance?",
+      "a": "Increasing B lowers variance (averaging more models) but does not change bias; after a certain B the variance gain plateaus."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the main difference between bagging and random forests?",
+      "a": "Random forests add random feature selection at each split, decorrelating trees further; bagging uses the full feature set."
+    },
+    {
+      "level": "advanced",
+      "q": "Derive the variance of the bagged estimator assuming each base learner has variance σ² and pairwise correlation ρ.",
+      "a": "Var(\\hat{f}_{bag}) = \\frac{1}{B}\\sigma^2 + \\frac{B-1}{B}\\rho\\sigma^2. When ρ=0 the variance reduces to σ^2/B."
+    },
+    {
+      "level": "advanced",
+      "q": "When would you prefer sub-bagging (sampling without replacement) over traditional bagging?",
+      "a": "When the dataset is very large and sampling without replacement provides nearly independent subsets while reducing computational overhead."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In bagging, each base learner is trained on:",
+      "options": [
+        "The whole dataset",
+        "A random subset without replacement",
+        "A bootstrap sample (with replacement)",
+        "Only the misclassified points"
+      ],
+      "answer": 2,
+      "explanation": "Bootstrap sampling draws with replacement, creating a dataset of the same size as the original."
+    },
+    {
+      "q": "Which of the following ensembles is a direct application of bagging?",
+      "options": [
+        "AdaBoost",
+        "Gradient Boosting",
+        "Random Forest",
+        "Stacking"
+      ],
+      "answer": 2,
+      "explanation": "Random Forest builds many decision trees on bootstrap samples and averages them, i.e., bagging with extra feature randomness."
+    },
+    {
+      "q": "Bagging primarily reduces which type of error?",
+      "options": [
+        "Bias",
+        "Variance",
+        "Irreducible error",
+        "Training time"
+      ],
+      "answer": 1,
+      "explanation": "Averaging many high-variance learners reduces variance while leaving bias unchanged."
+    },
+    {
+      "q": "If base learners are perfectly correlated, bagging will:",
+      "options": [
+        "Eliminate variance completely",
+        "Reduce variance by a factor of B",
+        "Not reduce variance",
+        "Increase bias"
+      ],
+      "answer": 2,
+      "explanation": "When correlation ρ=1, Var(bagged)=σ², so no variance reduction occurs."
+    },
+    {
+      "q": "Which hyper-parameter controls the number of models in a bagging ensemble?",
+      "options": [
+        "max_depth",
+        "learning_rate",
+        "n_estimators",
+        "min_samples_split"
+      ],
+      "answer": 2,
+      "explanation": "n_estimators specifies how many bootstrap models are trained."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "random_forest",
+  "visualizer": null
+}

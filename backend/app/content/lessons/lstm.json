@@ -1,0 +1,150 @@
+{
+  "summary": "Long Short-Term Memory (LSTM) networks are recurrent architectures that mitigate vanishing gradients by using gated cells to retain information over long sequences.",
+  "why": "LSTMs enable deep models to learn dependencies spanning hundreds or thousands of timesteps, which is essential for tasks like language modeling, speech recognition, and time-series forecasting where context matters.",
+  "intuition": "Think of an LSTM cell as a smart notebook: the forget gate decides which old notes to shred, the input gate writes new notes, and the output gate decides what to read aloud at each step, allowing the notebook to keep only the most useful information.",
+  "math": [
+    {
+      "title": "Cell state update",
+      "latex": "c_{t}=f_{t}\\odot c_{t-1}+i_{t}\\odot\\tilde{c}_{t}",
+      "explanation": "The forget gate \\(f_t\\) scales the previous cell state, the input gate \\(i_t\\) scales the candidate \\(\\tilde{c}_t\\), and they are added to form the new cell state."
+    },
+    {
+      "title": "Hidden state output",
+      "latex": "h_{t}=o_{t}\\odot\\tanh(c_{t})",
+      "explanation": "The output gate \\(o_t\\) controls how much of the transformed cell state is exposed as the hidden representation."
+    },
+    {
+      "title": "Gate computations",
+      "latex": "\\begin{aligned}f_{t}&=\\sigma(W_f x_t + U_f h_{t-1}+b_f)\\\\i_{t}&=\\sigma(W_i x_t + U_i h_{t-1}+b_i)\\\\\\tilde{c}_{t}&=\\tanh(W_c x_t + U_c h_{t-1}+b_c)\\\\o_{t}&=\\sigma(W_o x_t + U_o h_{t-1}+b_o)\\end{aligned}",
+      "explanation": "Each gate is a sigmoid (or tanh for the candidate) affine transformation of the current input \\(x_t\\) and previous hidden state \\(h_{t-1}\\)."
+    }
+  ],
+  "steps": [
+    "Compute the forget gate activation using the previous hidden state and current input.",
+    "Compute the input gate activation and the candidate cell content.",
+    "Update the cell state by combining the scaled old state and new candidate.",
+    "Compute the output gate activation.",
+    "Produce the new hidden state by applying tanh to the updated cell state and scaling by the output gate.",
+    "Pass the hidden state to the next time step or to downstream layers.",
+    "During back-propagation through time, gradients flow through the cell state largely unchanged because of element-wise addition."
+  ],
+  "assumptions": [
+    "Sequences have temporal order that matters.",
+    "Gradients can still vanish if gates saturate.",
+    "Training data is sufficiently large to learn gate parameters."
+  ],
+  "advantages": [
+    "Learns long-range dependencies",
+    "Handles variable-length sequences",
+    "Gate mechanisms provide interpretability"
+  ],
+  "limitations": [
+    "Computationally heavier than simple RNNs",
+    "May still struggle with extremely long sequences compared to Transformers",
+    "Sensitive to hyper-parameter choices"
+  ],
+  "use_cases": [
+    "Language modeling and machine translation",
+    "Speech-to-text and audio event detection",
+    "Financial time-series prediction"
+  ],
+  "mistakes": [
+    "Using a single LSTM layer for very deep temporal hierarchies",
+    "Forgetting to reset hidden states between independent sequences",
+    "Choosing too large a hidden size leading to overfitting"
+  ],
+  "example": "Consider a binary sequence [1,0,1] with an LSTM cell of size 1. Initialize \\(c_0=0, h_0=0\\) and use \\(\\sigma(x)=1/(1+e^{-x})\\). Let all weight matrices be 1 and biases 0. Step 1 (x₁=1): f₁=σ(1·1+1·0)=σ(1)=0.731, i₁=σ(1)=0.731, \\tilde c₁= tanh(1)=0.762, c₁=0.731·0+0.731·0.762≈0.557, o₁=σ(1)=0.731, h₁=0.731·tanh(0.557)≈0.731·0.505≈0.369. Step 2 (x₂=0): f₂=σ(0+0.369)=σ(0.369)=0.591, i₂=σ(0.369)=0.591, \\tilde c₂= tanh(0)=0, c₂=0.591·0.557+0.591·0≈0.329, o₂=σ(0.369)=0.591, h₂=0.591·tanh(0.329)≈0.591·0.318≈0.188. Step 3 (x₃=1): f₃=σ(1+0.188)=σ(1.188)=0.767, i₃=σ(1.188)=0.767, \\tilde c₃= tanh(1)=0.762, c₃=0.767·0.329+0.767·0.762≈0.252+0.585≈0.837, o₃=σ(1.188)=0.767, h₃=0.767·tanh(0.837)≈0.767·0.686≈0.527. The final hidden output is ≈0.527.",
+  "code": "import torch\nimport torch.nn as nn\n\n# tiny example matching the hand calculation above\nclass TinyLSTM(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.lstm = nn.LSTM(input_size=1, hidden_size=1, batch_first=True)\n        # set all weights to 1 and biases to 0\n        for name, param in self.lstm.named_parameters():\n            nn.init.constant_(param, 1.0 if 'weight' in name else 0.0)\n    def forward(self, x):\n        out, (h, c) = self.lstm(x)\n        return out.squeeze(-1), h.squeeze(0), c.squeeze(0)\n\nmodel = TinyLSTM()\nseq = torch.tensor([[[1.0],[0.0],[1.0]]])  # shape (batch, seq_len, input_dim)\noutput, h_n, c_n = model(seq)\nprint('outputs:', output.detach().numpy())\nprint('final hidden:', h_n.item())\nprint('final cell:', c_n.item())",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does the ‘L’ in LSTM stand for?",
+      "a": "Long"
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we use gates in an LSTM?",
+      "a": "To control the flow of information and mitigate vanishing gradients."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does the forget gate affect the cell state?",
+      "a": "It multiplies the previous cell state element-wise, allowing the network to discard irrelevant information."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the main difference between an LSTM and a GRU?",
+      "a": "GRU merges the forget and input gates into a single update gate and does not maintain a separate cell state."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain why the gradient can flow unchanged through the cell state over many timesteps.",
+      "a": "Because the cell state update is an element-wise addition \\(c_t = f_t\\odot c_{t-1}+\\dots\\); when \\(f_t\\) is close to 1, the derivative \\(\\partial c_t/\\partial c_{t-1}=f_t\\) stays near 1, preventing exponential decay."
+    },
+    {
+      "level": "advanced",
+      "q": "In practice, how would you initialize LSTM weights to improve training stability?",
+      "a": "Use orthogonal initialization for recurrent weight matrices and set forget-gate biases to a positive value (e.g., 1) to encourage remembering at the start."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which gate decides what information to output at the current timestep?",
+      "options": [
+        "Forget gate",
+        "Input gate",
+        "Output gate",
+        "Update gate"
+      ],
+      "answer": 2,
+      "explanation": "The output gate controls the exposure of the cell state as the hidden output."
+    },
+    {
+      "q": "What activation function is typically used for the input, forget, and output gates?",
+      "options": [
+        "ReLU",
+        "tanh",
+        "sigmoid",
+        "softmax"
+      ],
+      "answer": 2,
+      "explanation": "Sigmoid squashes values to [0,1], suitable for gating."
+    },
+    {
+      "q": "If the forget gate constantly outputs 0, what happens to the cell state?",
+      "options": [
+        "It accumulates all past information",
+        "It resets to zero each step",
+        "It grows unbounded",
+        "It becomes identical to the hidden state"
+      ],
+      "answer": 1,
+      "explanation": "A forget gate of 0 erases the previous cell state, leaving only the new candidate."
+    },
+    {
+      "q": "Which of the following is NOT an advantage of LSTMs over vanilla RNNs?",
+      "options": [
+        "Learning long-range dependencies",
+        "Parallel processing of sequence elements",
+        "Handling variable-length inputs",
+        "Mitigating vanishing gradients"
+      ],
+      "answer": 1,
+      "explanation": "LSTMs still process sequentially; they do not enable parallel computation like Transformers."
+    },
+    {
+      "q": "In a bidirectional LSTM, how many hidden states are concatenated for each timestep?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answer": 1,
+      "explanation": "A forward and a backward LSTM each produce a hidden vector; they are concatenated, giving two vectors per timestep."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

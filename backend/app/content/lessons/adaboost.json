@@ -1,0 +1,154 @@
+{
+  "summary": "AdaBoost (Adaptive Boosting) combines many weak learners, typically shallow decision trees, into a strong classifier by iteratively focusing on previously mis-classified examples.",
+  "why": "It demonstrates how a simple model can be turned into a powerful predictor, often achieving high accuracy with minimal tuning and providing insight into ensemble methods and bias-variance trade-offs.",
+  "intuition": "Imagine a panel of judges each giving a vote. The first judge votes, and if the decision is wrong, the next judge pays extra attention to the disputed case. Over many rounds, the panel collectively makes a much better decision than any single judge alone.",
+  "math": [
+    {
+      "title": "Weighted error",
+      "latex": "\\epsilon_t = \\frac{\\sum_{i=1}^n w_i^{(t)} \\mathbf{1}\\{h_t(x_i) \\neq y_i\\}}{\\sum_{i=1}^n w_i^{(t)}}",
+      "explanation": "The error of weak learner \\(h_t\\) is computed on the current distribution of sample weights."
+    },
+    {
+      "title": "Learner weight",
+      "latex": "\\alpha_t = \\frac{1}{2}\\ln\\left(\\frac{1-\\epsilon_t}{\\epsilon_t}\\right)",
+      "explanation": "Learners with lower error receive higher influence in the final model."
+    },
+    {
+      "title": "Weight update",
+      "latex": "w_i^{(t+1)} = w_i^{(t)}\\exp\\bigl(-\\alpha_t y_i h_t(x_i)\\bigr)",
+      "explanation": "Mis-classified points get their weight multiplied by \\(e^{\\alpha_t}\\), increasing their chance of being selected next round."
+    },
+    {
+      "title": "Final hypothesis",
+      "latex": "H(x)=\\operatorname{sign}\\Bigl(\\sum_{t=1}^T \\alpha_t h_t(x)\\Bigr)",
+      "explanation": "The ensemble prediction is the sign of the weighted vote of all weak learners."
+    }
+  ],
+  "steps": [
+    "Initialize all sample weights equally: \\(w_i^{(1)}=1/n\\).",
+    "Train a weak learner \\(h_t\\) on the weighted data.",
+    "Compute the weighted error \\(\\epsilon_t\\) and learner weight \\(\\alpha_t\\).",
+    "Update sample weights: increase for mis-classified, decrease for correct ones, then renormalize.",
+    "Repeat steps 2-4 for a predefined number of rounds \\(T\\).",
+    "Aggregate the weak learners using the weighted majority vote to form the final classifier."
+  ],
+  "assumptions": [
+    "Weak learners can achieve error slightly better than random (\\(\\epsilon_t<0.5\\)).",
+    "Training data is independently sampled.",
+    "Base learners are trained on the same feature space."
+  ],
+  "advantages": [
+    "Often achieves high accuracy with simple models.",
+    "Automatically focuses on hard examples.",
+    "Resistant to over-fitting with early stopping."
+  ],
+  "limitations": [
+    "Sensitive to noisy data and outliers (weights can explode).",
+    "Requires weak learners that can handle weighted samples.",
+    "Training is sequential, not easily parallelizable."
+  ],
+  "use_cases": [
+    "Face detection (Viola-Jones cascade).",
+    "Spam email classification.",
+    "Credit scoring with limited features."
+  ],
+  "mistakes": [
+    "Using a strong learner that already overfits, defeating the purpose of boosting.",
+    "Choosing too many rounds without validation, leading to over-fitting on noise.",
+    "Ignoring the need to normalize weights after each update."
+  ],
+  "example": "Consider 4 training points with labels \\([+1,-1,+1,-1]\\) and initial weights \\([0.25,0.25,0.25,0.25]\\).\\nRound 1: a decision stump predicts \\([+1,+1,+1,+1]\\). Mis-classifications at indices 2 and 4 give error \\(\\epsilon_1=0.5\\). Since \\(\\epsilon_1=0.5\\) the learner is no better than random, so we would stop or choose a different stump.\\nRound 1 (better stump): predicts \\([+1,-1,+1,-1]\\) – error \\(\\epsilon_1=0\\). Then \\(\\alpha_1=\\frac12\\ln\\frac{1}{0}=\\infty\\) (practically a large number), weights of correctly classified points become near zero, and the final model classifies all points correctly after this single round.",
+  "code": "import numpy as np\nfrom sklearn.tree import DecisionTreeClassifier\nfrom sklearn.ensemble import AdaBoostClassifier\nX = np.array([[0],[1],[2],[3]])\ny = np.array([1,-1,1,-1])\nada = AdaBoostClassifier(base_estimator=DecisionTreeClassifier(max_depth=1),n_estimators=3,algorithm='SAMME')\nade = ada.fit(X,y)\nprint('Predictions:', ada.predict(X))\nprint('Estimator weights:', ada.estimator_weights_)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main idea behind AdaBoost?",
+      "a": "It builds a strong classifier by sequentially adding weak learners that focus on the mistakes of previous ones."
+    },
+    {
+      "level": "beginner",
+      "q": "Why must each weak learner perform better than random guessing?",
+      "a": "Because the learner weight \\(\\alpha_t\\) is derived from \\(\\epsilon_t\\); if \\(\\epsilon_t\\ge0.5\\) the weight becomes non-positive, providing no useful contribution."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does AdaBoost update sample weights after a weak learner is added?",
+      "a": "Weights are multiplied by \\(e^{\\alpha_t}\\) for mis-classified points and by \\(e^{-\\alpha_t}\\) for correctly classified points, then renormalized."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the difference between SAMME and SAMME.R in scikit-learn?",
+      "a": "SAMME works with any weak learner using discrete predictions, while SAMME.R uses the learner’s class probabilities to compute a real-valued update, often yielding faster convergence."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain why AdaBoost can be resistant to over-fitting despite many rounds.",
+      "a": "The algorithm minimizes an exponential loss that places decreasing emphasis on already correctly classified points, and the margin distribution tends to improve, leading to good generalization under certain conditions."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you modify AdaBoost to be more robust to noisy labels?",
+      "a": "Use a loss-robust variant such as GentleBoost or incorporate early stopping based on validation error, or cap the maximum learner weight \\(\\alpha_t\\)."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In AdaBoost, the weight \\(\\alpha_t\\) assigned to a weak learner increases when:",
+      "options": [
+        "Its error \\(\\epsilon_t\\) is close to 0.5",
+        "Its error \\(\\epsilon_t\\) is close to 0",
+        "The number of training samples increases",
+        "The weak learner is a deep tree"
+      ],
+      "answer": 1,
+      "explanation": "\\(\\alpha_t = \\frac12\\ln\\frac{1-\\epsilon_t}{\\epsilon_t}\\); as \\(\\epsilon_t\\) approaches 0, the fraction grows, making \\(\\alpha_t\\) larger."
+    },
+    {
+      "q": "Which of the following is a key assumption for AdaBoost to work well?",
+      "options": [
+        "Data must be linearly separable",
+        "Weak learners must achieve error < 0.5",
+        "All features are binary",
+        "Training data must be noise-free"
+      ],
+      "answer": 1,
+      "explanation": "AdaBoost requires each weak learner to be better than random guessing, i.e., error less than 0.5."
+    },
+    {
+      "q": "After adding a weak learner, the weight of a correctly classified sample is:",
+      "options": [
+        "Multiplied by \\(e^{\\alpha_t}\\)",
+        "Multiplied by \\(e^{-\\alpha_t}\\)",
+        "Set to zero",
+        "Left unchanged"
+      ],
+      "answer": 1,
+      "explanation": "Correctly classified samples have their weight reduced by \\(e^{-\\alpha_t}\\) before renormalization."
+    },
+    {
+      "q": "Which variant of AdaBoost uses real-valued predictions from the weak learner?",
+      "options": [
+        "SAMME",
+        "SAMME.R",
+        "AdaBoost.R2",
+        "AdaBoost.M1"
+      ],
+      "answer": 1,
+      "explanation": "SAMME.R incorporates the learner’s class probability estimates to compute real-valued updates."
+    },
+    {
+      "q": "What is a common symptom that AdaBoost is over-fitting?",
+      "options": [
+        "Training error keeps decreasing while validation error starts increasing",
+        "Both training and validation errors increase",
+        "Training error stops decreasing",
+        "Validation error is always zero"
+      ],
+      "answer": 0,
+      "explanation": "Over-fitting manifests as a gap where training error continues to drop but validation error rises."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "adaboost",
+  "visualizer": null
+}

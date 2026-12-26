@@ -1,0 +1,154 @@
+{
+  "summary": "Multiple Linear Regression extends simple linear regression to predict a continuous target using several input features simultaneously.",
+  "why": "It enables modeling of real-world phenomena where outcomes depend on multiple factors, improving predictive accuracy and providing insight into how each predictor contributes to the result.",
+  "intuition": "Imagine estimating the price of a house based on its size, number of bedrooms, and age. Each factor pushes the price up or down, just like several hands pulling a sled in different directions; the combined pull determines the final motion.",
+  "math": [
+    {
+      "title": "Model Equation",
+      "latex": "y = \\beta_0 + \\beta_1 x_1 + \\beta_2 x_2 + \\dots + \\beta_p x_p + \\epsilon",
+      "explanation": "The predicted value \\(y\\) is a linear combination of the p features \\(x_i\\) with coefficients \\(\\beta_i\\) and an intercept \\(\\beta_0\\)."
+    },
+    {
+      "title": "Matrix Form",
+      "latex": "\\mathbf{y}=\\mathbf{X}\\boldsymbol{\\beta}+\\boldsymbol{\\epsilon}",
+      "explanation": "\\(\\mathbf{X}\\) is the design matrix (n\\times p), \\(\\boldsymbol{\\beta}\\) the coefficient vector, and \\(\\boldsymbol{\\epsilon}\\) the error vector."
+    },
+    {
+      "title": "Ordinary Least Squares Solution",
+      "latex": "\\hat{\\boldsymbol{\\beta}}=(\\mathbf{X}^T\\mathbf{X})^{-1}\\mathbf{X}^T\\mathbf{y}",
+      "explanation": "The coefficient estimates minimise the sum of squared residuals, provided \\(\\mathbf{X}^T\\mathbf{X}\\) is invertible."
+    }
+  ],
+  "steps": [
+    "Collect a dataset with the target variable and multiple predictor variables.",
+    "Split the data into training and test sets to evaluate generalisation.",
+    "Standardise or normalise features if they have vastly different scales (optional but recommended).",
+    "Fit the OLS model by solving \\(\\hat{\\beta}\\) or using a library function.",
+    "Inspect coefficients to understand each predictor's effect.",
+    "Check residuals for patterns to validate assumptions.",
+    "Evaluate performance on the test set using RMSE or R^2."
+  ],
+  "assumptions": [
+    "Linearity between predictors and target",
+    "Independence of errors",
+    "Homoscedasticity (constant error variance)",
+    "No perfect multicollinearity",
+    "Errors are normally distributed"
+  ],
+  "advantages": [
+    "Simple to interpret",
+    "Fast to train even on large datasets",
+    "Provides explicit coefficient estimates",
+    "Works well when relationship is roughly linear"
+  ],
+  "limitations": [
+    "Sensitive to outliers",
+    "Assumes linearity; cannot capture complex patterns",
+    "Multicollinearity inflates variance of estimates",
+    "Requires more data than simple regression"
+  ],
+  "use_cases": [
+    "Housing price estimation",
+    "Predicting sales based on advertising spend across channels",
+    "Estimating medical costs from patient demographics"
+  ],
+  "mistakes": [
+    "Forgetting to add an intercept term",
+    "Ignoring multicollinearity among predictors",
+    "Evaluating on training data only"
+  ],
+  "example": "Suppose we have three houses:\n\n| Size (sqft) | Bedrooms | Age (years) | Price ($1000) |\n|------------|----------|------------|--------------|\n| 1500       | 3        | 10         | 300          |\n| 2000       | 4        | 5          | 400          |\n| 1200       | 2        | 20         | 250          |\n\nUsing OLS we obtain \\(\\hat{\\beta}= [50, 30, -2]\\) for intercept, size coefficient, bedrooms coefficient, and age coefficient respectively (computed by hand). The model predicts:\n\\(\\hat{y}=50 + 0.1\\times\\text{Size} + 10\\times\\text{Bedrooms} - 2\\times\\text{Age}\\).\nFor a new house of 1800 sqft, 3 bedrooms, 8 years old:\n\\(\\hat{y}=50 + 0.1\\times1800 + 10\\times3 - 2\\times8 = 50 + 180 + 30 - 16 = 244\\) ($244,000).",
+  "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\n# data: rows are houses, columns are [size, bedrooms, age]\nX = np.array([[1500,3,10],[2000,4,5],[1200,2,20]])\ny = np.array([300,400,250])\nmodel = LinearRegression().fit(X, y)\nprint('Intercept:', model.intercept_)\nprint('Coefficients:', model.coef_)\n# predict new house\nnew = np.array([[1800,3,8]])\nprint('Predicted price (k$):', model.predict(new)[0])",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main goal of multiple linear regression?",
+      "a": "To model the linear relationship between one continuous target variable and two or more predictor variables."
+    },
+    {
+      "level": "beginner",
+      "q": "How does multiple linear regression differ from simple linear regression?",
+      "a": "Simple regression uses a single predictor; multiple regression incorporates several predictors simultaneously."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why is multicollinearity a problem, and how can you detect it?",
+      "a": "It inflates variance of coefficient estimates, making them unstable. Detect it with variance inflation factor (VIF) or by inspecting correlation matrix."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the ordinary least squares criterion in one sentence.",
+      "a": "It chooses coefficients that minimise the sum of squared differences between observed and predicted values."
+    },
+    {
+      "level": "advanced",
+      "q": "Derive the OLS estimator using matrix calculus.",
+      "a": "Setting the gradient of \\(S(\\beta)= (y-X\\beta)^T(y-X\\beta)\\) to zero gives \\(-2X^T(y-X\\beta)=0\\) ⇒ \\(X^TX\\beta = X^Ty\\) ⇒ \\(\\hat{\\beta}=(X^TX)^{-1}X^Ty\\)."
+    },
+    {
+      "level": "advanced",
+      "q": "How would you extend multiple linear regression to handle heteroscedastic errors?",
+      "a": "Use weighted least squares, assigning each observation a weight inversely proportional to its error variance, or apply robust standard errors."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which assumption ensures that the OLS estimator is unbiased?",
+      "options": [
+        "Linearity",
+        "Independence of errors",
+        "No multicollinearity",
+        "Zero mean of errors"
+      ],
+      "answer": 3,
+      "explanation": "If the error term has zero mean and is independent of predictors, the estimator is unbiased."
+    },
+    {
+      "q": "What does a high variance inflation factor (VIF) indicate?",
+      "options": [
+        "Strong predictive power",
+        "Multicollinearity",
+        "Heteroscedasticity",
+        "Non-linearity"
+      ],
+      "answer": 1,
+      "explanation": "VIF > 10 typically signals that a predictor is linearly correlated with other predictors."
+    },
+    {
+      "q": "In the matrix formula \\(\\hat{\\beta}=(X^TX)^{-1}X^Ty\\), what must be true for \\((X^TX)^{-1}\\) to exist?",
+      "options": [
+        "X must be square",
+        "X must have full column rank",
+        "y must be centered",
+        "Errors must be normal"
+      ],
+      "answer": 1,
+      "explanation": "Full column rank (no perfect multicollinearity) ensures \\(X^TX\\) is invertible."
+    },
+    {
+      "q": "Which metric is appropriate for evaluating a regression model on a test set?",
+      "options": [
+        "Accuracy",
+        "Precision",
+        "Recall",
+        "RMSE"
+      ],
+      "answer": 3,
+      "explanation": "RMSE measures the average magnitude of prediction errors in the same units as the target."
+    },
+    {
+      "q": "If you add an irrelevant predictor to a well-specified model, what typically happens to the training R^2?",
+      "options": [
+        "It decreases",
+        "It stays the same",
+        "It increases slightly",
+        "It becomes undefined"
+      ],
+      "answer": 2,
+      "explanation": "Adding any predictor, even irrelevant, cannot decrease training R^2; it will stay the same or increase marginally due to extra flexibility."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "linear_regression",
+  "visualizer": null
+}

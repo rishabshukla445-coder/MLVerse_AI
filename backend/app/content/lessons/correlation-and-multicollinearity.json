@@ -1,0 +1,145 @@
+{
+  "summary": "Correlation measures linear relationship between two variables, while multicollinearity refers to high inter-correlation among multiple predictors, which can destabilize model estimates.",
+  "why": "When features are strongly correlated, regression coefficients become unreliable, variance inflation grows, and feature importance may be misleading; detecting and handling multicollinearity improves model interpretability and predictive stability.",
+  "intuition": "Imagine trying to guess a person’s height using both their shoe size and the length of their inseam. Since shoe size and inseam are themselves tightly linked, knowing both doesn’t give you much more information than knowing just one—like having two friends who always repeat each other’s stories.",
+  "math": [
+    {
+      "title": "Pearson correlation coefficient",
+      "latex": "r_{XY}=\\frac{\\sum_{i=1}^{n}(x_i-\\bar{x})(y_i-\\bar{y})}{\\sqrt{\\sum_{i=1}^{n}(x_i-\\bar{x})^2}\\sqrt{\\sum_{i=1}^{n}(y_i-\\bar{y})^2}}",
+      "explanation": "Measures linear association between two variables X and Y; values near \\pm1 indicate strong linear relationship."
+    },
+    {
+      "title": "Variance Inflation Factor (VIF)",
+      "latex": "\\text{VIF}_j=\\frac{1}{1-R_j^2}",
+      "explanation": "R_j^2 is the coefficient of determination when regressing predictor j on all other predictors; high VIF (>5-10) signals multicollinearity."
+    }
+  ],
+  "steps": [
+    "Compute pairwise Pearson correlations among all numeric features.",
+    "Identify pairs with |r| above a chosen threshold (e.g., 0.8).",
+    "For each predictor, fit a linear model using the remaining predictors and compute R^2.",
+    "Calculate VIF = 1/(1-R^2) for each predictor.",
+    "Flag predictors with VIF exceeding the acceptable limit.",
+    "Decide on remedial actions: drop one of a correlated pair, combine features, or apply dimensionality reduction (e.g., PCA).",
+    "Re-fit the final model and re-evaluate performance and coefficient stability."
+  ],
+  "assumptions": [
+    "Linear relationships between variables",
+    "Predictors measured without error",
+    "Observations are independent"
+  ],
+  "advantages": [
+    "Detects hidden redundancy",
+    "Improves coefficient interpretability",
+    "Helps prevent over-fitting"
+  ],
+  "limitations": [
+    "Only captures linear dependence",
+    "VIF can be inflated by many weakly correlated predictors",
+    "Does not address non-linear multicollinearity"
+  ],
+  "use_cases": [
+    "Linear regression with many engineered features",
+    "Logistic regression for binary classification",
+    "Interpretation-focused models where coefficient stability matters"
+  ],
+  "mistakes": [
+    "Dropping variables solely based on correlation without checking predictive power",
+    "Ignoring VIF when many predictors are involved",
+    "Using a too-low correlation threshold, leading to unnecessary feature loss"
+  ],
+  "example": "Consider three predictors for house price: size (sqft) = [1500, 2000, 2500], number of rooms = [3,4,5], and total area = size + 200. Compute Pearson r between size and total area: r≈0.99, indicating near-perfect collinearity. Regress total area on size and rooms: R^2≈0.98, so VIF_total≈1/(1-0.98)=50, flagging severe multicollinearity.",
+  "code": "import numpy as np, pandas as pd, statsmodels.api as sm\nX = pd.DataFrame({'size':[1500,2000,2500],'rooms':[3,4,5],'total_area':[1700,2200,2700]})\n# pairwise correlations\nprint('Correlation matrix:\\n', X.corr())\n# VIF calculation\nX_const = sm.add_constant(X)\nvif = pd.DataFrame()\nvif['feature'] = X.columns\nvif['VIF'] = [sm.stats.outliers_influence.variance_inflation_factor(X_const.values, i+1) for i in range(len(X.columns))]\nprint('VIF:\\n', vif)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does a correlation coefficient of 0.9 indicate?",
+      "a": "A very strong positive linear relationship between the two variables."
+    },
+    {
+      "level": "beginner",
+      "q": "Why is multicollinearity a problem for linear regression?",
+      "a": "It inflates the variance of coefficient estimates, making them unstable and hard to interpret."
+    },
+    {
+      "level": "intermediate",
+      "q": "How is the Variance Inflation Factor (VIF) computed?",
+      "a": "VIF_j = 1 / (1 - R_j^2), where R_j^2 is the R-squared from regressing predictor j on all other predictors."
+    },
+    {
+      "level": "intermediate",
+      "q": "What VIF threshold is commonly used to flag problematic multicollinearity?",
+      "a": "A VIF greater than 5 (or 10) is often considered indicative of high multicollinearity."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how principal component analysis (PCA) can mitigate multicollinearity.",
+      "a": "PCA transforms correlated predictors into orthogonal components; using the top components retains most variance while eliminating linear dependence."
+    },
+    {
+      "level": "advanced",
+      "q": "Can ridge regression address multicollinearity, and if so, how?",
+      "a": "Yes; ridge adds an L2 penalty that shrinks coefficients, reducing variance caused by multicollinearity without removing predictors."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "If two features have a Pearson correlation of -0.95, what does this imply?",
+      "options": [
+        "They are weakly positively related",
+        "They are strongly negatively linearly related",
+        "They have no linear relationship",
+        "They are perfectly independent"
+      ],
+      "answer": 1,
+      "explanation": "A correlation near -1 indicates a strong negative linear relationship."
+    },
+    {
+      "q": "Which of the following VIF values suggests severe multicollinearity?",
+      "options": [
+        "1.2",
+        "3.0",
+        "7.5",
+        "0.8"
+      ],
+      "answer": 2,
+      "explanation": "VIF values above 5-10 are typically flagged; 7.5 is in that range."
+    },
+    {
+      "q": "After removing a highly correlated predictor, the model's R^2 drops slightly but VIFs improve. This is an example of:",
+      "options": [
+        "Overfitting",
+        "Bias-variance trade-off",
+        "Feature selection",
+        "Regularization"
+      ],
+      "answer": 2,
+      "explanation": "Dropping a predictor is a form of feature selection aimed at reducing multicollinearity."
+    },
+    {
+      "q": "Which method creates new uncorrelated features from the original set?",
+      "options": [
+        "Lasso regression",
+        "Principal Component Analysis",
+        "Decision trees",
+        "K-Nearest Neighbors"
+      ],
+      "answer": 1,
+      "explanation": "PCA generates orthogonal components that capture variance, removing linear dependence."
+    },
+    {
+      "q": "In a regression with three predictors, the VIFs are 1.1, 2.0, and 12.0. What should you do?",
+      "options": [
+        "Keep all predictors; VIFs are acceptable",
+        "Remove the predictor with VIF 12.0",
+        "Combine the first two predictors",
+        "Increase the sample size"
+      ],
+      "answer": 1,
+      "explanation": "A VIF of 12 indicates severe multicollinearity; the usual step is to investigate and possibly remove or transform that predictor."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

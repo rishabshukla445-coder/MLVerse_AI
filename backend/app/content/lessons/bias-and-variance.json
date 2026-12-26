@@ -1,0 +1,148 @@
+{
+  "summary": "Bias and variance describe how a model’s errors decompose into systematic error (bias) and sensitivity to data fluctuations (variance). Understanding their trade-off helps you build models that generalise well.",
+  "why": "If a model is too simple it will underfit (high bias) and miss important patterns; if it is too complex it will overfit (high variance) and capture noise. Balancing them leads to lower total error on unseen data, which is the ultimate goal of machine learning.",
+  "intuition": "Think of shooting arrows at a target. Bias is the distance between the bullseye and the average spot where your arrows land—if you always aim too far left, you have high bias. Variance is how scattered the arrows are—if they land all over the board, you have high variance. The best shooter has arrows clustered tightly around the bullseye.",
+  "math": [
+    {
+      "title": "Expected squared error decomposition",
+      "latex": "\\mathbb{E}\\big[(y-\\hat{f}(x))^{2}\\big]=\\underbrace{\\big(\\mathbb{E}[\\hat{f}(x)]-f(x)\\big)^{2}}_{\\text{Bias}^{2}}+\\underbrace{\\mathbb{E}\\big[(\\hat{f}(x)-\\mathbb{E}[\\hat{f}(x)])^{2}\\big]}_{\\text{Variance}}+\\sigma^{2}_{\\varepsilon}",
+      "explanation": "The total mean-squared error equals bias squared plus variance plus irreducible noise (σ²)."
+    },
+    {
+      "title": "Bias of an estimator",
+      "latex": "\\text{Bias}(\\hat{\\theta})=\\mathbb{E}[\\hat{\\theta}]-\\theta",
+      "explanation": "Difference between the estimator’s expected value and the true parameter."
+    },
+    {
+      "title": "Variance of an estimator",
+      "latex": "\\text{Var}(\\hat{\\theta})=\\mathbb{E}\\big[(\\hat{\\theta}-\\mathbb{E}[\\hat{\\theta}])^{2}\\big]",
+      "explanation": "Expected squared deviation of the estimator from its own mean."
+    }
+  ],
+  "steps": [
+    "Choose a model family (e.g., linear regression, decision tree).",
+    "Fit the model on training data to obtain predictions \\hat{f}(x).",
+    "Estimate bias by comparing the average prediction over many training sets to the true function f(x).",
+    "Estimate variance by measuring how predictions change across different training sets.",
+    "Observe the trade-off: simplifying the model reduces variance but may increase bias, and vice-versa."
+  ],
+  "assumptions": [
+    "Data are drawn i.i.d. from a fixed distribution",
+    "Model class can approximate the true function",
+    "Noise is additive and has zero mean"
+  ],
+  "advantages": [
+    "Provides a clear framework for diagnosing under/over-fitting",
+    "Guides model selection and regularisation",
+    "Applicable to any supervised learning task"
+  ],
+  "limitations": [
+    "Exact bias/variance are rarely computable for real data",
+    "Depends on knowing the true function f(x) which is unknown",
+    "Trade-off may be non-monotonic for complex models"
+  ],
+  "use_cases": [
+    "Choosing degree of polynomial regression",
+    "Tuning depth of decision trees",
+    "Selecting regularisation strength in ridge/lasso"
+  ],
+  "mistakes": [
+    "Assuming low training error always means low bias",
+    "Ignoring irreducible noise when evaluating error",
+    "Over-regularising and creating unnecessary bias"
+  ],
+  "example": "Suppose the true relationship is y=2x. You train two models on three points each.\nModel A (linear): predictions on new x=1 are always 2 → bias=0, variance≈0.\nModel B (degree-3 polynomial) fits the three points exactly. On a new x=1 it predicts 2.5, 1.5, 2.2 on three different training sets. Average prediction =2.07 → bias≈0.07. Variance = ((2.5-2.07)²+(1.5-2.07)²+(2.2-2.07)²)/3 ≈0.27. Thus Model B has low bias but higher variance than Model A.",
+  "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.tree import DecisionTreeRegressor\n\n# generate data\ndef f(x):\n    return 2*x\nnp.random.seed(0)\nX = np.random.rand(30,1)\ny = f(X).ravel() + np.random.normal(0,0.1,30)  # small noise\n\n# linear model (high bias, low variance)\nlin = LinearRegression().fit(X, y)\n# deep tree (low bias, high variance)\ntree = DecisionTreeRegressor(max_depth=None).fit(X, y)\n\nX_test = np.array([[0.5]])\nprint('Linear prediction:', lin.predict(X_test))\nprint('Tree prediction:', tree.predict(X_test))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What are bias and variance in machine learning?",
+      "a": "Bias is the error from erroneous assumptions in the learning algorithm, while variance is the error from sensitivity to small fluctuations in the training set."
+    },
+    {
+      "level": "beginner",
+      "q": "Why does increasing model complexity usually increase variance?",
+      "a": "A more complex model can fit many different patterns, so its fitted parameters change more when the training data change, leading to higher variance."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does regularisation affect the bias-variance trade-off?",
+      "a": "Regularisation constrains model flexibility, which typically reduces variance at the cost of increasing bias."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain how cross-validation helps diagnose bias versus variance problems.",
+      "a": "Cross-validation provides an estimate of test error; if training error is low but validation error is high, variance (overfitting) is likely. If both are high, bias (underfitting) is likely."
+    },
+    {
+      "level": "advanced",
+      "q": "Derive the bias-variance decomposition for a squared-error loss assuming additive noise.",
+      "a": "Starting from E[(y-\\hat{f})^2]=E[(f+\\varepsilon-\\hat{f})^2] expand to E[(f-\\hat{f})^2]+E[\\varepsilon^2] because E[\\varepsilon]=0. Then decompose E[(f-\\hat{f})^2] into (E[\\hat{f}]-f)^2 + E[(\\hat{f}-E[\\hat{f}])^2], giving bias^2 + variance + noise."
+    },
+    {
+      "level": "advanced",
+      "q": "In ensemble methods like bagging, why does variance decrease while bias remains roughly unchanged?",
+      "a": "Bagging averages predictions from multiple models trained on bootstrap samples; averaging reduces the variance term (by the law of large numbers) but the expected prediction (bias) stays the same as each individual model."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which of the following best describes high bias?",
+      "options": [
+        "Model fits training data perfectly",
+        "Model makes systematic errors on both training and test data",
+        "Model’s predictions vary wildly across different training sets",
+        "Model has low training error but high test error"
+      ],
+      "answer": 1,
+      "explanation": "High bias means the model is too simple and makes systematic errors, leading to poor performance on both training and test data."
+    },
+    {
+      "q": "If a model has low training error but much higher validation error, the most likely cause is",
+      "options": [
+        "Underfitting",
+        "High bias",
+        "High variance",
+        "Data leakage"
+      ],
+      "answer": 2,
+      "explanation": "The gap indicates overfitting, which is caused by high variance."
+    },
+    {
+      "q": "Adding L2 regularisation to a linear regression model will typically",
+      "options": [
+        "Increase variance and decrease bias",
+        "Decrease variance and increase bias",
+        "Leave bias and variance unchanged",
+        "Eliminate both bias and variance"
+      ],
+      "answer": 1,
+      "explanation": "L2 regularisation shrinks coefficients, reducing model flexibility (variance) while introducing some systematic error (bias)."
+    },
+    {
+      "q": "Which ensemble technique primarily reduces variance?",
+      "options": [
+        "Boosting",
+        "Bagging",
+        "Stacking",
+        "Feature selection"
+      ],
+      "answer": 1,
+      "explanation": "Bagging (bootstrap aggregating) averages many models, which reduces variance without substantially affecting bias."
+    },
+    {
+      "q": "In the bias-variance decomposition, the irreducible error term represents",
+      "options": [
+        "Model’s inability to capture the true function",
+        "Noise inherent in the data generating process",
+        "Error due to limited training samples",
+        "Error from incorrect hyperparameters"
+      ],
+      "answer": 1,
+      "explanation": "Irreducible error (σ²) is the variance of the noise term ε, which cannot be eliminated by any model."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "polynomial",
+  "visualizer": null
+}

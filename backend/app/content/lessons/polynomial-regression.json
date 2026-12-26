@@ -1,0 +1,149 @@
+{
+  "summary": "Polynomial regression extends linear regression by fitting a polynomial curve to capture non-linear relationships between features and the target.",
+  "why": "Many real-world phenomena are not strictly linear; using polynomial terms allows simple models to approximate curves while keeping interpretability and low computational cost.",
+  "intuition": "Imagine tracing a winding road with a flexible ruler: a straight ruler (linear regression) can only follow straight sections, but a bendable ruler (polynomial regression) can follow the road’s twists and turns more closely.",
+  "math": [
+    {
+      "title": "Polynomial model",
+      "latex": "\\hat{y}=\\beta_0+\\beta_1 x+\\beta_2 x^2+\\dots+\\beta_d x^d",
+      "explanation": "The predicted value is a weighted sum of powers of the input feature up to degree d."
+    },
+    {
+      "title": "Design matrix",
+      "latex": "X = \\begin{bmatrix}1 & x_1 & x_1^2 & \\dots & x_1^d\\\\ 1 & x_2 & x_2^2 & \\dots & x_2^d\\\\ \\vdots & \\vdots & \\vdots & & \\vdots\\\\ 1 & x_n & x_n^2 & \\dots & x_n^d\\end{bmatrix}",
+      "explanation": "Each row contains the original feature and its higher-order terms; linear regression is then applied to X."
+    },
+    {
+      "title": "Least squares solution",
+      "latex": "\\hat{\\beta}= (X^{T}X)^{-1}X^{T}y",
+      "explanation": "Same closed-form as ordinary linear regression, but with the expanded matrix."
+    }
+  ],
+  "steps": [
+    "Choose the maximum degree d for the polynomial (e.g., 2 for quadratic).",
+    "Create new features by raising the original input x to powers 1 through d.",
+    "Assemble the design matrix X with a column of ones and the polynomial features.",
+    "Fit a linear regression model to X and the target y (using ordinary least squares or regularized regression).",
+    "Use the fitted coefficients to predict new values by evaluating the polynomial expression.",
+    "(Optional) Evaluate model performance with metrics such as MSE and adjust d or apply regularization to avoid over-fitting."
+  ],
+  "assumptions": [
+    "The relationship can be approximated by a polynomial of chosen degree.",
+    "Errors are independent and identically distributed with zero mean.",
+    "Input feature is measured without error."
+  ],
+  "advantages": [
+    "Can model simple non-linear patterns while staying linear in parameters.",
+    "Easy to implement with standard linear regression tools.",
+    "Interpretability of coefficients for low degrees."
+  ],
+  "limitations": [
+    "High degree polynomials may overfit and produce wild oscillations.",
+    "Extrapolation beyond the data range is unreliable.",
+    "Feature scaling may be needed to avoid numerical instability."
+  ],
+  "use_cases": [
+    "Modeling growth curves (e.g., population vs. time).",
+    "Predicting house prices with a non-linear effect of size.",
+    "Fitting sensor calibration curves."
+  ],
+  "mistakes": [
+    "Choosing too high a degree without cross-validation.",
+    "Forgetting to scale features, leading to ill-conditioned matrices.",
+    "Ignoring multicollinearity among polynomial terms."
+  ],
+  "example": "Suppose we have data points (x,y): (1,2), (2,5), (3,10). We fit a quadratic (d=2). Design matrix X = [[1,1,1],[1,2,4],[1,3,9]]. Target vector y = [2,5,10]^T. Compute (X^T X)^{-1}X^T y = [0.5, 0.5, 0.5]^T. The fitted model is \\hat{y}=0.5+0.5x+0.5x^2. For x=4, prediction = 0.5+0.5*4+0.5*16 = 0.5+2+8 = 10.5.",
+  "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\n\n# data\nX_raw = np.array([1, 2, 3]).reshape(-1,1)\ny = np.array([2, 5, 10])\n# degree 2 polynomial features\nX_poly = np.hstack([np.ones_like(X_raw), X_raw, X_raw**2])\nmodel = LinearRegression(fit_intercept=False).fit(X_poly, y)\nprint('coefficients:', model.coef_)\n# predict for x=4\nx_new = np.array([[1, 4, 16]])\nprint('prediction for x=4:', model.predict(x_new)[0])",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main difference between linear regression and polynomial regression?",
+      "a": "Polynomial regression adds powered versions of the input features, allowing the model to fit curves while still using linear regression techniques."
+    },
+    {
+      "level": "beginner",
+      "q": "Why might you need to scale features before fitting a high-degree polynomial?",
+      "a": "Higher powers can create very large values, leading to numerical instability; scaling keeps the design matrix well-conditioned."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does regularization help when fitting a high-degree polynomial?",
+      "a": "Regularization (e.g., Ridge) penalizes large coefficients, reducing variance and preventing the model from fitting noise."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain why polynomial regression is still a linear model in the parameters.",
+      "a": "Although the model is non-linear in x, it is linear in the coefficients β; the optimization problem remains ordinary least squares."
+    },
+    {
+      "level": "advanced",
+      "q": "What is the effect of the Vandermonde matrix condition number on polynomial regression?",
+      "a": "A poorly conditioned Vandermonde matrix (high condition number) amplifies numerical errors, making coefficient estimates unstable."
+    },
+    {
+      "level": "advanced",
+      "q": "How would you select the optimal polynomial degree in practice?",
+      "a": "Use cross-validation to compare validation error across degrees, possibly combined with information criteria or regularization to balance bias and variance."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which of the following statements is true about polynomial regression?",
+      "options": [
+        "It is a non-linear optimization problem",
+        "It can only model monotonic relationships",
+        "It remains linear in the parameters",
+        "It cannot be regularized"
+      ],
+      "answer": 2,
+      "explanation": "Polynomial regression is linear in the coefficients, so ordinary least squares applies."
+    },
+    {
+      "q": "What happens if you fit a degree-10 polynomial to only 5 data points?",
+      "options": [
+        "The model will underfit",
+        "The model will perfectly interpolate the points",
+        "The model will have a unique solution",
+        "The model will be robust to noise"
+      ],
+      "answer": 1,
+      "explanation": "With more parameters than data points, the model can exactly pass through all points (interpolation), often leading to overfitting."
+    },
+    {
+      "q": "Why is feature scaling especially important for high-degree polynomial features?",
+      "options": [
+        "It improves interpretability",
+        "It reduces the number of features",
+        "It prevents overflow in exponentiation",
+        "It improves numerical stability of the design matrix"
+      ],
+      "answer": 3,
+      "explanation": "Scaling keeps the values of x^d from becoming extremely large, which improves the condition number of X^T X."
+    },
+    {
+      "q": "Which regularization technique adds a penalty proportional to the square of the coefficients?",
+      "options": [
+        "Lasso",
+        "Ridge",
+        "Elastic Net",
+        "Dropout"
+      ],
+      "answer": 1,
+      "explanation": "Ridge regression uses an L2 penalty (sum of squares of coefficients)."
+    },
+    {
+      "q": "In cross-validation for polynomial degree selection, which metric is most appropriate for regression tasks?",
+      "options": [
+        "Accuracy",
+        "Precision",
+        "Mean Squared Error",
+        "F1-score"
+      ],
+      "answer": 2,
+      "explanation": "Mean Squared Error (or RMSE) measures the average squared prediction error, suitable for regression."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "polynomial",
+  "visualizer": null
+}

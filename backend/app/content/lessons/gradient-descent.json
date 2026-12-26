@@ -1,0 +1,136 @@
+{
+  "summary": "Gradient descent minimises a loss function by repeatedly stepping in the direction that decreases it fastest.",
+  "why": "Most models, including logistic regression and neural networks, have no closed-form solution. Gradient descent is the general-purpose way to fit them.",
+  "intuition": "Imagine standing on a foggy hill and wanting to reach the valley. You feel which way the ground slopes down and take a step that way, then repeat. The step size is the learning rate.",
+  "math": [
+    {
+      "title": "Update rule",
+      "latex": "\\theta \\leftarrow \\theta - \\alpha \\nabla_\\theta J(\\theta)",
+      "explanation": "theta are the parameters, alpha is the learning rate and the gradient points toward steepest increase of the loss J."
+    },
+    {
+      "title": "Gradient for linear regression (MSE)",
+      "latex": "\\frac{\\partial J}{\\partial b_1} = -\\frac{2}{n}\\sum_{i}(y_i - \\hat{y}_i)\\,x_i",
+      "explanation": "Each update moves the slope to reduce the average squared error."
+    },
+    {
+      "title": "One-dimensional example",
+      "latex": "J(w) = (w-3)^2,\\quad J'(w) = 2(w-3)",
+      "explanation": "With alpha = 0.1 and w = 0 the next value is 0 - 0.1 x (-6) = 0.6, moving toward the minimum at 3."
+    }
+  ],
+  "steps": [
+    "Initialise the parameters.",
+    "Compute predictions and the loss.",
+    "Compute the gradient of the loss.",
+    "Update parameters: subtract learning rate times gradient.",
+    "Repeat until the loss stops decreasing or a step limit is reached."
+  ],
+  "assumptions": [
+    "The loss is differentiable.",
+    "A suitable learning rate is chosen.",
+    "For guaranteed global convergence, the loss should be convex."
+  ],
+  "advantages": [
+    "Works for very large models and datasets.",
+    "Simple and general.",
+    "Stochastic and mini-batch variants scale well."
+  ],
+  "limitations": [
+    "Learning rate needs tuning.",
+    "Can get stuck in local minima or saddle points on non-convex losses.",
+    "Slow on badly scaled features."
+  ],
+  "use_cases": [
+    "Training logistic regression.",
+    "Training neural networks.",
+    "Any model fit by minimising a differentiable loss."
+  ],
+  "example": "Minimise J(w) = (w-3)^2 from w = 0 with alpha = 0.1: w goes 0, 0.6, 1.08, 1.46, ... approaching 3. With alpha = 1.1 the steps overshoot and w diverges.",
+  "code": "import numpy as np\n\nrng = np.random.default_rng(0)\nx = rng.uniform(0, 10, 100)\ny = 2.5 * x + 1 + rng.normal(0, 1, 100)\n\nw, b, lr = 0.0, 0.0, 0.01\nfor step in range(2000):\n    pred = w * x + b\n    err = pred - y\n    w -= lr * (2 / len(x)) * (err * x).sum()\n    b -= lr * (2 / len(x)) * err.sum()\nprint('w, b =', round(w, 3), round(b, 3))",
+  "mistakes": [
+    "Using a learning rate that is too large and diverges.",
+    "Not scaling features, which makes the loss surface elongated.",
+    "Stopping too early and mistaking a plateau for convergence."
+  ],
+  "visualizer": "gradient-descent",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the learning rate?",
+      "a": "The size of each step. Too small is slow and too large can overshoot or diverge."
+    },
+    {
+      "level": "intermediate",
+      "q": "Batch, stochastic and mini-batch gradient descent: what is the difference?",
+      "a": "Batch uses all rows per update, stochastic uses one, and mini-batch uses a small group. Mini-batch balances stable gradients and speed."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why scale features before gradient descent?",
+      "a": "Unequal scales create a stretched loss surface, forcing a small learning rate and slow zig-zag convergence."
+    },
+    {
+      "level": "advanced",
+      "q": "How do momentum and Adam help?",
+      "a": "Momentum accumulates past gradients to smooth the path and speed along consistent directions. Adam also adapts the step size for each parameter using running estimates of gradient mean and variance."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the primary purpose of gradient descent in machine learning?",
+      "options": [
+        "To increase the model's complexity",
+        "To maximize the loss function",
+        "To find the parameters that minimize the loss function",
+        "To randomly initialize model parameters"
+      ],
+      "answer": 2,
+      "explanation": "Gradient descent iteratively updates parameters to reduce the loss, aiming for its minimum."
+    },
+    {
+      "q": "In the update rule \\theta_{new}=\\theta_{old}-\\eta\\nabla L(\\theta_{old}), what does the symbol \\eta represent?",
+      "options": [
+        "The gradient of the loss",
+        "The learning rate",
+        "The loss value",
+        "The number of training examples"
+      ],
+      "answer": 1,
+      "explanation": "\\eta is the learning rate, controlling the step size taken in the direction of the negative gradient."
+    },
+    {
+      "q": "Which of the following statements about the learning rate is true?",
+      "options": [
+        "A larger learning rate always leads to faster convergence",
+        "If the learning rate is too small, convergence may be extremely slow",
+        "The learning rate does not affect convergence stability",
+        "A learning rate of zero speeds up training"
+      ],
+      "answer": 1,
+      "explanation": "A very small learning rate makes progress tiny, causing slow convergence; too large can cause divergence."
+    },
+    {
+      "q": "What does the gradient \\nabla L(\\theta) indicate about the loss function at point \\theta?",
+      "options": [
+        "The direction of steepest ascent",
+        "The curvature of the loss surface",
+        "The direction of steepest descent",
+        "The minimum loss value"
+      ],
+      "answer": 0,
+      "explanation": "The gradient points in the direction of greatest increase; moving opposite to it reduces the loss most quickly."
+    },
+    {
+      "q": "In stochastic gradient descent (SGD), how is the gradient typically computed?",
+      "options": [
+        "Using the entire training dataset each step",
+        "Using a single randomly chosen example per step",
+        "Using the exact analytical solution",
+        "Using a fixed subset of data for all steps"
+      ],
+      "answer": 1,
+      "explanation": "SGD approximates the true gradient by computing it on a randomly selected mini-batch (often a single example), which reduces computation per iteration."
+    }
+  ]
+}

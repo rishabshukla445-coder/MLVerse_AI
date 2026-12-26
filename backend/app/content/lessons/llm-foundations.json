@@ -1,0 +1,150 @@
+{
+  "summary": "LLM Foundations introduces the core principles behind large language models, covering tokenization, transformer architecture, and training objectives.",
+  "why": "Understanding LLM foundations is essential for building, fine-tuning, and safely deploying generative AI systems, as it reveals how models learn language patterns and where biases originate.",
+  "intuition": "Think of an LLM as a very attentive librarian who, after reading millions of books, can predict the next word in a sentence by recalling similar passages it has seen before.",
+  "math": [
+    {
+      "title": "Self-Attention",
+      "latex": "\\text{Attention}(Q,K,V)=\\text{softmax}\\left(\\frac{QK^{T}}{\\sqrt{d_k}}\\right)V",
+      "explanation": "Queries, keys, and values are linear projections of the input; the scaled dot-product yields attention weights that blend values."
+    },
+    {
+      "title": "Cross-Entropy Loss",
+      "latex": "\\mathcal{L}= -\\sum_{t}\\log p_{\\theta}(x_t\\mid x_{<t})",
+      "explanation": "The model is trained to maximize the probability of the true next token, equivalent to minimizing this loss."
+    },
+    {
+      "title": "Positional Encoding",
+      "latex": "PE_{(pos,2i)}=\\sin\\left(\\frac{pos}{10000^{2i/d_{model}}}\\right),\\;PE_{(pos,2i+1)}=\\cos\\left(\\frac{pos}{10000^{2i/d_{model}}}\\right)",
+      "explanation": "Adds deterministic sinusoidal signals so the model can distinguish token order."
+    }
+  ],
+  "steps": [
+    "Tokenize raw text into subword units (e.g., BPE).",
+    "Map tokens to embeddings and add positional encodings.",
+    "Pass embeddings through stacked transformer blocks (self-attention + feed-forward).",
+    "Compute logits for the next-token distribution via a linear head.",
+    "Apply softmax to obtain probabilities and calculate cross-entropy loss.",
+    "Back-propagate gradients and update parameters with Adam optimizer.",
+    "During inference, use greedy or sampling decoding to generate text token by token."
+  ],
+  "assumptions": [
+    "Training data is representative of the target language distribution.",
+    "Model capacity (layers, hidden size) is sufficient to capture patterns.",
+    "Tokens are independent given the context in the autoregressive factorization."
+  ],
+  "advantages": [
+    "Can generate fluent, context-aware text.",
+    "Transferable knowledge enables few-shot learning.",
+    "Scales predictably with data and compute."
+  ],
+  "limitations": [
+    "May produce plausible-but-incorrect statements (hallucinations).",
+    "Sensitive to prompt phrasing and distribution shift.",
+    "Training is compute-intensive and environmentally costly."
+  ],
+  "use_cases": [
+    "Chatbots and virtual assistants",
+    "Automated code completion",
+    "Summarization and translation"
+  ],
+  "mistakes": [
+    "Neglecting to clean or filter training data, leading to bias.",
+    "Using too small a context window for tasks requiring long-range coherence.",
+    "Over-relying on greedy decoding, causing repetitive output."
+  ],
+  "example": "Suppose a tiny LLM with vocab {\"I\", \"love\", \"cats\", \"dogs\"} and embedding size 2. After one training step on the sentence \"I love cats\", the model predicts the next token probabilities: P(\"love\")=0.6, P(\"dogs\")=0.2, P(\"cats\")=0.2. After applying cross-entropy loss and a single Adam update, the probability for the correct token \"love\" rises to ~0.68, illustrating learning from error.",
+  "code": "import torch, torch.nn as nn\n\n# tiny transformer block\nclass TinyTransformer(nn.Module):\n    def __init__(self, vocab_size, d_model=8, n_head=2):\n        super().__init__()\n        self.embed = nn.Embedding(vocab_size, d_model)\n        self.attn = nn.MultiheadAttention(d_model, n_head)\n        self.fc = nn.Linear(d_model, vocab_size)\n    def forward(self, x):\n        # x: (seq_len, batch)\n        e = self.embed(x)  # (seq_len, batch, d_model)\n        attn_output, _ = self.attn(e, e, e)\n        logits = self.fc(attn_output)\n        return logits\n\nvocab = {\"I\":0,\"love\":1,\"cats\":2,\"dogs\":3}\nmodel = TinyTransformer(len(vocab))\nseq = torch.tensor([[vocab[\"I\"], vocab[\"love\"]]])  # shape (2,1)\nlogits = model(seq)\nprint(logits.shape)  # (2,1,vocab_size)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does LLM stand for?",
+      "a": "Large Language Model"
+    },
+    {
+      "level": "beginner",
+      "q": "Which component lets a transformer consider all positions of a sequence simultaneously?",
+      "a": "Self-attention"
+    },
+    {
+      "level": "intermediate",
+      "q": "Why are positional encodings necessary in a transformer?",
+      "a": "Because self-attention is permutation-invariant, so encodings inject order information."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the typical scaling factor in the dot-product attention formula?",
+      "a": "The square root of the key dimension, \\sqrt{d_k}."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how the transformer’s feed-forward network contributes to model capacity beyond attention.",
+      "a": "It applies two linear transformations with a non-linearity, allowing each token to be processed independently and increasing depth, which captures higher-order feature interactions not modeled by attention alone."
+    },
+    {
+      "level": "advanced",
+      "q": "Describe one method to reduce the quadratic memory cost of self-attention for long sequences.",
+      "a": "Use sparse or linear-attention mechanisms (e.g., Performer, Longformer) that approximate full attention with sub-quadratic complexity."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the primary purpose of the softmax function in the output layer of an LLM?",
+      "options": [
+        "Normalize logits to a probability distribution",
+        "Introduce non-linearity",
+        "Reduce dimensionality",
+        "Compute attention weights"
+      ],
+      "answer": 0,
+      "explanation": "Softmax converts raw logits into probabilities that sum to one, enabling cross-entropy loss."
+    },
+    {
+      "q": "In scaled dot-product attention, what does the denominator \\sqrt{d_k} prevent?",
+      "options": [
+        "Vanishing gradients",
+        "Exploding attention scores",
+        "Overfitting",
+        "Bias in embeddings"
+      ],
+      "answer": 1,
+      "explanation": "Dividing by \\sqrt{d_k} keeps the dot products from growing too large, stabilizing softmax gradients."
+    },
+    {
+      "q": "Which tokenization method can represent any word without an out-of-vocabulary token?",
+      "options": [
+        "Word-level tokenization",
+        "Byte-pair encoding (BPE)",
+        "Character-level tokenization",
+        "WordPiece"
+      ],
+      "answer": 2,
+      "explanation": "Character-level tokenization breaks text into individual characters, guaranteeing coverage of any string."
+    },
+    {
+      "q": "During fine-tuning, which technique helps prevent catastrophic forgetting of pre-trained knowledge?",
+      "options": [
+        "Increasing learning rate",
+        "Freezing the embedding layer",
+        "Using a small batch size",
+        "Applying weight decay"
+      ],
+      "answer": 1,
+      "explanation": "Freezing early layers (e.g., embeddings) preserves learned representations while adapting higher layers."
+    },
+    {
+      "q": "What is a common decoding strategy that balances diversity and quality?",
+      "options": [
+        "Greedy decoding",
+        "Beam search",
+        "Top-k sampling",
+        "Temperature scaling"
+      ],
+      "answer": 2,
+      "explanation": "Top-k sampling restricts sampling to the k most probable tokens, encouraging varied yet plausible outputs."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

@@ -1,0 +1,147 @@
+{
+  "summary": "Positional encoding injects information about token order into the otherwise order-agnostic self-attention mechanism of Transformers.",
+  "why": "Since self-attention treats all positions symmetrically, without a notion of sequence order the model cannot distinguish \"the cat sat\" from \"sat the cat\". Positional encodings provide a deterministic way to embed relative or absolute position information, enabling the model to capture syntax and temporal dependencies.",
+  "intuition": "Think of a choir where each singer’s voice is blended together. Without a conductor, the singers would start at random times, producing a jumbled sound. The conductor’s baton movements (positional cues) tell each singer when to enter, ensuring the melody follows the intended order.",
+  "math": [
+    {
+      "title": "Absolute sinusoidal encoding",
+      "latex": "PE_{(pos,2i)} = \\sin\\left(\\frac{pos}{10000^{2i/d_{model}}}\\right)\\quad PE_{(pos,2i+1)} = \\cos\\left(\\frac{pos}{10000^{2i/d_{model}}}\\right)",
+      "explanation": "For each position \\(pos\\) and each dimension \\(i\\) of the model, sine and cosine functions of varying frequencies are used so that any two positions have a unique encoding and the encoding is smooth across positions."
+    },
+    {
+      "title": "Matrix form",
+      "latex": "PE = \\begin{bmatrix} \\sin(pos_1/10000^{0/d}) & \\cos(pos_1/10000^{0/d}) & \\dots & \\sin(pos_1/10000^{(d-2)/d}) & \\cos(pos_1/10000^{(d-2)/d})\\\\ \\vdots & \\vdots & & \\vdots & \\vdots\\\\ \\sin(pos_n/10000^{0/d}) & \\cos(pos_n/10000^{0/d}) & \\dots & \\sin(pos_n/10000^{(d-2)/d}) & \\cos(pos_n/10000^{(d-2)/d}) \\end{bmatrix}",
+      "explanation": "The full positional-encoding matrix can be added to the token embedding matrix before feeding it to the Transformer layers."
+    }
+  ],
+  "steps": [
+    "Compute the dimension \\(d_{model}\\) of the token embeddings (e.g., 512).",
+    "For each token position \\(pos\\) in the sequence, compute the sinusoidal values for every even and odd dimension using the formulas above.",
+    "Stack the values to form a \\(seq\\_len \\times d_{model}\\) positional matrix.",
+    "Add (or concatenate) this matrix to the token embedding matrix element-wise.",
+    "Pass the summed embeddings to the first Transformer encoder layer.",
+    "During training the same deterministic encoding is used, so the model learns to interpret the position signals.",
+    "Optionally, learnable positional embeddings can replace the sinusoidal ones and are trained jointly with other parameters.",
+    "The resulting representations now carry both content and order information."
+  ],
+  "assumptions": [
+    "Token embeddings have a fixed dimensionality.",
+    "Sequence length does not exceed the pre-computed positional matrix size.",
+    "Sinusoidal frequencies span a wide range to distinguish far-apart positions."
+  ],
+  "advantages": [
+    "No extra learned parameters (sinusoidal).",
+    "Provides a smooth, differentiable representation of order.",
+    "Allows the model to extrapolate to longer sequences than seen during training."
+  ],
+  "limitations": [
+    "Sinusoidal encodings are fixed; they may not capture task-specific positional nuances.",
+    "Very long sequences can suffer from diminishing frequency resolution.",
+    "Absolute encodings do not directly encode relative distances."
+  ],
+  "use_cases": [
+    "Language modeling where word order matters.",
+    "Time-series forecasting with Transformer-based models.",
+    "Vision Transformers where patch positions are encoded.",
+    "Audio processing where frame order is crucial."
+  ],
+  "mistakes": [
+    "Using positional encodings of a different dimension than the token embeddings.",
+    "Forgetting to add the encoding to the embeddings (instead of concatenating incorrectly).",
+    "Applying the same encoding to both encoder and decoder when a different scheme is required."
+  ],
+  "example": "Consider a model with \\(d_{model}=4\\). For position \\(pos=2\\):\n- Compute frequencies: \\(10000^{0/4}=1\\), \\(10000^{2/4}=100\\).\n- Even indices: \\(PE_{(2,0)}=\\sin(2/1)=\\sin 2 \\approx 0.9093\\).\n- Odd indices: \\(PE_{(2,1)}=\\cos(2/1)=\\cos 2 \\approx -0.4161\\).\n- Next pair: \\(PE_{(2,2)}=\\sin(2/100)=\\sin 0.02 \\approx 0.0200\\).\n- \\(PE_{(2,3)}=\\cos(2/100)=\\cos 0.02 \\approx 0.9998\\).\nThus the positional vector for token 2 is approximately \\([0.9093, -0.4161, 0.0200, 0.9998]\\). Adding this to a token embedding \\([0.1,0.2,0.3,0.4]\\) yields \\([1.0093, -0.2161, 0.3200, 1.3998]\\).",
+  "code": "import torch\nimport math\n\ndef sinusoidal_positional_encoding(seq_len, d_model):\n    pe = torch.zeros(seq_len, d_model)\n    position = torch.arange(0, seq_len, dtype=torch.float).unsqueeze(1)\n    div_term = torch.exp(torch.arange(0, d_model, 2).float() * (-math.log(10000.0) / d_model))\n    pe[:, 0::2] = torch.sin(position * div_term)\n    pe[:, 1::2] = torch.cos(position * div_term)\n    return pe\n\n# Example usage\nseq_len, d_model = 5, 4\npe = sinusoidal_positional_encoding(seq_len, d_model)\nprint(pe)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What problem does positional encoding solve in a Transformer?",
+      "a": "It provides a way for the model to know the order of tokens because self-attention alone is permutation-invariant."
+    },
+    {
+      "level": "beginner",
+      "q": "Name one common type of positional encoding.",
+      "a": "Sinusoidal (fixed) positional encoding using sine and cosine functions of different frequencies."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why are the sine and cosine frequencies chosen as \\(10000^{2i/d_{model}}\\)?",
+      "a": "This geometric progression creates a wide range of periods so that each position has a unique encoding and nearby positions have similar vectors, enabling the model to learn relative positions."
+    },
+    {
+      "level": "intermediate",
+      "q": "How can a model learn positional information instead of using fixed encodings?",
+      "a": "By using learnable positional embeddings that are initialized randomly and updated via gradient descent together with other parameters."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how sinusoidal encodings allow the model to extrapolate to sequence lengths longer than seen during training.",
+      "a": "Because the functions are continuous, the encoding for a new position is computed by the same formula, preserving the same relative phase relationships; the model can therefore interpret unseen positions using the same learned patterns."
+    },
+    {
+      "level": "advanced",
+      "q": "Derive the inner product between two positional vectors at positions \\(p\\) and \\(q\\) for a single dimension pair (sin,cos) and discuss its dependence on \\(p-q\\).",
+      "a": "For dimension \\(i\\), the contribution is \\(\\sin(p/\\omega_i)\\sin(q/\\omega_i)+\\cos(p/\\omega_i)\\cos(q/\\omega_i)=\\cos((p-q)/\\omega_i)\\). Thus the dot product depends only on the distance \\(p-q\\), giving the encoding a built-in notion of relative position."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which statement about sinusoidal positional encodings is true?",
+      "options": [
+        "They are learned parameters during training",
+        "They use a single frequency for all dimensions",
+        "They produce unique vectors for each position",
+        "They require padding to match token embeddings"
+      ],
+      "answer": 2,
+      "explanation": "The sinusoidal scheme generates a distinct vector for every position because each dimension uses a different frequency."
+    },
+    {
+      "q": "What is the dimensionality of the positional encoding matrix for a sequence length of 10 and model size 64?",
+      "options": [
+        "10",
+        "64",
+        "740",
+        "10×64"
+      ],
+      "answer": 3,
+      "explanation": "The matrix has shape (sequence length, model dimension), i.e., 10×64."
+    },
+    {
+      "q": "If you replace sinusoidal encodings with learned embeddings, which effect is most likely?",
+      "options": [
+        "The model can no longer handle variable sequence lengths",
+        "The number of parameters increases",
+        "Positional information becomes static",
+        "Training speed decreases dramatically"
+      ],
+      "answer": 1,
+      "explanation": "Learned embeddings add a parameter vector for each position, increasing the total parameter count."
+    },
+    {
+      "q": "In the sinusoidal formula, what happens to the wavelength as the dimension index increases?",
+      "options": [
+        "It stays constant",
+        "It decreases exponentially",
+        "It increases exponentially",
+        "It oscillates randomly"
+      ],
+      "answer": 2,
+      "explanation": "Higher dimensions use larger exponents in the denominator, yielding larger wavelengths (slower oscillations)."
+    },
+    {
+      "q": "Which of the following is a limitation of absolute positional encodings?",
+      "options": [
+        "They cannot be added to token embeddings",
+        "They do not encode relative distances directly",
+        "They require a separate neural network",
+        "They are non-differentiable"
+      ],
+      "answer": 1,
+      "explanation": "Absolute encodings give each position a fixed vector but do not explicitly represent the distance between two positions, which can be a drawback for some tasks."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

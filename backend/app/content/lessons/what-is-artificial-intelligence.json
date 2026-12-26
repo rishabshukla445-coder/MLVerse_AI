@@ -1,0 +1,145 @@
+{
+  "summary": "Artificial Intelligence (AI) is the field of computer science that aims to create systems capable of performing tasks that normally require human intelligence, such as reasoning, learning, perception, and decision-making.",
+  "why": "AI transforms industries by automating complex processes, uncovering patterns in massive data, and enabling new products like personal assistants and autonomous vehicles, making it a key driver of economic growth and societal change.",
+  "intuition": "Think of AI like a child learning to recognize fruits: at first they see many apples, bananas, and oranges, and over time they form mental rules that let them identify a new fruit they have never seen before. Similarly, AI systems ingest data and gradually build internal models that let them handle unseen situations.",
+  "math": [
+    {
+      "title": "Linear Regression Prediction",
+      "latex": "\\hat{y}=\\mathbf{w}^T\\mathbf{x}+b",
+      "explanation": "The predicted output \\hat{y} is a weighted sum of input features \\mathbf{x} plus a bias term b; learning finds the weights \\mathbf{w} that minimize prediction error."
+    },
+    {
+      "title": "Cross-Entropy Loss for Classification",
+      "latex": "L=-\\sum_{i=1}^{C} y_i\\log(\\hat{y}_i)",
+      "explanation": "Measures the difference between the true one-hot label vector y and the predicted probability distribution \\hat{y}; minimizing it improves classification accuracy."
+    }
+  ],
+  "steps": [
+    "Collect a labeled dataset of inputs and desired outputs.",
+    "Choose a model architecture (e.g., linear model, decision tree, neural network).",
+    "Initialize model parameters randomly or with heuristics.",
+    "Iteratively update parameters using an optimization algorithm (e.g., gradient descent) to reduce a loss function.",
+    "Validate the trained model on unseen data to assess generalization.",
+    "Deploy the model to make predictions on new inputs.",
+    "Monitor performance and retrain as needed."
+  ],
+  "assumptions": [
+    "Data is representative of the problem domain",
+    "Labels are correct and noise is limited",
+    "The chosen model capacity matches data complexity"
+  ],
+  "advantages": [
+    "Can automate repetitive tasks",
+    "Learns patterns beyond human intuition",
+    "Scales to large datasets"
+  ],
+  "limitations": [
+    "Requires large labeled datasets",
+    "May inherit biases present in data",
+    "Interpretability can be low for complex models"
+  ],
+  "use_cases": [
+    "Spam email filtering",
+    "Predictive maintenance in manufacturing",
+    "Personalized product recommendations"
+  ],
+  "mistakes": [
+    "Using too few training examples",
+    "Neglecting data preprocessing",
+    "Overfitting by training too long without regularization"
+  ],
+  "example": "Suppose we have three training points for a simple linear regression: (x, y) = (1,2), (2,4), (3,6). The best-fit line is y = 2x. For a new input x=4, the model predicts y = 2*4 = 8.",
+  "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nX = np.array([[1],[2],[3]])\ny = np.array([2,4,6])\nmodel = LinearRegression().fit(X,y)\nprint('Weight:', model.coef_[0])\nprint('Bias:', model.intercept_)\nprint('Prediction for x=4:', model.predict([[4]])[0])",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main goal of artificial intelligence?",
+      "a": "To enable computers to perform tasks that normally require human intelligence."
+    },
+    {
+      "level": "beginner",
+      "q": "Name one common application of machine learning.",
+      "a": "Spam email detection."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the difference between supervised and unsupervised learning.",
+      "a": "Supervised learning uses labeled data to learn a mapping from inputs to outputs, while unsupervised learning finds structure in unlabeled data."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why is overfitting a problem, and how can it be mitigated?",
+      "a": "Overfitting occurs when a model captures noise instead of the underlying pattern, leading to poor generalization. It can be mitigated with techniques like cross-validation, regularization, or more data."
+    },
+    {
+      "level": "advanced",
+      "q": "Describe the bias-variance trade-off in model selection.",
+      "a": "Bias refers to error from erroneous assumptions, variance to error from sensitivity to training data. Reducing bias often increases variance and vice versa; optimal models balance both."
+    },
+    {
+      "level": "advanced",
+      "q": "What is the role of the loss function in training neural networks?",
+      "a": "The loss function quantifies the discrepancy between predictions and true targets; its gradient guides weight updates during optimization."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which of the following is a characteristic of supervised learning?",
+      "options": [
+        "Uses only input data",
+        "Requires labeled output data",
+        "Clusters data automatically",
+        "Reduces dimensionality"
+      ],
+      "answer": 1,
+      "explanation": "Supervised learning needs labeled output data to learn the input-output mapping."
+    },
+    {
+      "q": "What does the term 'overfitting' refer to?",
+      "options": [
+        "Model performs well on training and test data",
+        "Model is too simple to capture patterns",
+        "Model captures noise and performs poorly on new data",
+        "Model has too few parameters"
+      ],
+      "answer": 2,
+      "explanation": "Overfitting means the model fits training noise and fails to generalize."
+    },
+    {
+      "q": "In linear regression, the optimal parameters are found by minimizing which quantity?",
+      "options": [
+        "Cross-entropy",
+        "Mean squared error",
+        "Hinge loss",
+        "Log-likelihood"
+      ],
+      "answer": 0,
+      "explanation": "Cross-entropy is used for classification; linear regression minimizes mean squared error."
+    },
+    {
+      "q": "Which technique can help improve model interpretability?",
+      "options": [
+        "Deep neural networks with many layers",
+        "Ensembling many decision trees",
+        "Using a simple linear model",
+        "Training on massive datasets"
+      ],
+      "answer": 2,
+      "explanation": "Simple linear models have coefficients that are easy to interpret."
+    },
+    {
+      "q": "What is a common method to prevent overfitting?",
+      "options": [
+        "Increasing learning rate",
+        "Using more training epochs",
+        "Applying dropout regularization",
+        "Removing validation set"
+      ],
+      "answer": 2,
+      "explanation": "Dropout randomly disables neurons during training, reducing overfitting."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

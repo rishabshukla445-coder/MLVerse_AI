@@ -1,0 +1,150 @@
+{
+  "summary": "Random Forest Regression builds an ensemble of decision trees and averages their predictions to model continuous outcomes.",
+  "why": "It reduces over-fitting of single trees while capturing non-linear relationships, making it a robust, easy-to-use baseline for many regression problems.",
+  "intuition": "Imagine asking a group of friends (trees) to guess the price of a house; each gives a slightly different estimate based on their experience, and you take the average of all guesses for a more reliable answer.",
+  "math": [
+    {
+      "title": "Tree prediction",
+      "latex": "\\hat{y}_t = f_t(x)",
+      "explanation": "Each individual decision tree \\(f_t\\) maps the input vector \\(x\\) to a numeric prediction \\(\\hat{y}_t\\)."
+    },
+    {
+      "title": "Forest aggregation",
+      "latex": "\\hat{y}_{RF}=\\frac{1}{T}\\sum_{t=1}^{T}\\hat{y}_t",
+      "explanation": "The Random Forest prediction is the mean of the predictions from all \\(T\\) trees."
+    },
+    {
+      "title": "Variance reduction",
+      "latex": "Var(\\hat{y}_{RF})=\\frac{1}{T^2}\\sum_{t=1}^{T}Var(\\hat{y}_t)+\\frac{2}{T^2}\\sum_{i<j}Cov(\\hat{y}_i,\\hat{y}_j)",
+      "explanation": "Averaging many weakly correlated trees lowers overall variance compared with a single tree."
+    }
+  ],
+  "steps": [
+    "Draw a bootstrap sample from the training data for each tree (sampling with replacement).",
+    "At each node, randomly select a subset of features (mtry) and choose the best split among them.",
+    "Grow the tree to a predefined depth or until leaf nodes contain few samples; no pruning is performed.",
+    "Repeat the process to build a total of T trees, each on its own bootstrap sample.",
+    "For a new input, obtain a prediction from every tree and compute the average of all predictions.",
+    "Optionally compute feature importance by measuring increase in prediction error when a feature’s values are permuted."
+  ],
+  "assumptions": [
+    "Training examples are independent and identically distributed.",
+    "Relationships can be captured by piecewise constant approximations (tree splits).",
+    "Sufficient number of trees will approximate the true function."
+  ],
+  "advantages": [
+    "Reduces over-fitting compared with a single decision tree.",
+    "Handles both numerical and categorical features without scaling.",
+    "Provides built-in estimates of feature importance.",
+    "Works well with missing values and outliers."
+  ],
+  "limitations": [
+    "Predictions are less interpretable than a single tree.",
+    "Can be computationally heavy with many trees and large data.",
+    "May struggle with extrapolation beyond the range of training data."
+  ],
+  "use_cases": [
+    "Predicting house prices from property attributes.",
+    "Estimating demand for a product based on historical sales and marketing spend.",
+    "Modeling energy consumption of buildings from sensor data."
+  ],
+  "mistakes": [
+    "Using too few trees, which defeats variance reduction.",
+    "Choosing a very large mtry, making trees too correlated.",
+    "Neglecting to tune max depth or leaf size, leading to overly deep trees and longer training time."
+  ],
+  "example": "Suppose we have 3 training points: (x=1,y=3), (x=2,y=5), (x=3,y=7). We build 3 trees each on a bootstrap sample:\n- Tree 1 sample: {(1,3),(2,5),(2,5)} → splits at x≤2 → leaf predictions: left=3, right=5 → for x=2.5 predicts 5.\n- Tree 2 sample: {(2,5),(3,7),(3,7)} → split at x≤2.5 → left=5, right=7 → for x=2.5 predicts 5.\n- Tree 3 sample: {(1,3),(1,3),(3,7)} → split at x≤2 → left=3, right=7 → for x=2.5 predicts 7.\nAverage prediction for x=2.5: (5+5+7)/3 = 5.67, which is close to the true linear trend (y≈2x+1).",
+  "code": "import numpy as np\nfrom sklearn.ensemble import RandomForestRegressor\n\n# simple dataset\nX = np.array([[1],[2],[3],[4],[5]])\ny = np.array([3,5,7,9,11])  # y = 2*x + 1\n\nmodel = RandomForestRegressor(n_estimators=10, max_depth=3, random_state=42)\nmodel.fit(X, y)\n\nX_test = np.array([[2.5]])\nprint('Prediction for 2.5:', model.predict(X_test)[0])",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main idea behind Random Forest Regression?",
+      "a": "It builds many decision trees on bootstrapped samples and averages their predictions to obtain a final regression output."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we randomly select a subset of features at each split?",
+      "a": "To decorrelate the trees, which reduces variance when their predictions are averaged."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does increasing the number of trees affect bias and variance?",
+      "a": "Bias remains roughly unchanged, while variance decreases because the average of many weakly correlated estimators is more stable."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is out-of-bag (OOB) error and how is it used?",
+      "a": "OOB error is computed on samples not included in a tree’s bootstrap set; it provides an unbiased estimate of generalization error without a separate validation set."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how feature importance is derived in a Random Forest.",
+      "a": "For each tree, the decrease in impurity (e.g., MSE) caused by splits on a feature is summed; averaging this decrease over all trees yields the feature’s importance score."
+    },
+    {
+      "level": "advanced",
+      "q": "Can Random Forest Regression extrapolate beyond the range of training data? Why or why not?",
+      "a": "No; each tree predicts using leaf averages of observed targets, so predictions are bounded by the training target range, limiting extrapolation."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which of the following best describes why Random Forest reduces over-fitting compared to a single decision tree?",
+      "options": [
+        "It uses deeper trees",
+        "It averages many decorrelated trees",
+        "It prunes each tree aggressively",
+        "It uses linear regression at the leaves"
+      ],
+      "answer": 1,
+      "explanation": "Averaging predictions of many trees that are trained on different bootstrap samples and feature subsets decorrelates errors, lowering overall variance."
+    },
+    {
+      "q": "In Random Forest Regression, the term 'mtry' refers to:",
+      "options": [
+        "Number of trees",
+        "Maximum depth of each tree",
+        "Number of features considered at each split",
+        "Minimum samples per leaf"
+      ],
+      "answer": 2,
+      "explanation": "'mtry' is the number of randomly selected features evaluated when determining the best split at a node."
+    },
+    {
+      "q": "What is the purpose of out-of-bag (OOB) samples?",
+      "options": [
+        "To train additional trees",
+        "To estimate feature importance",
+        "To provide an unbiased validation error estimate",
+        "To increase the size of the training set"
+      ],
+      "answer": 2,
+      "explanation": "OOB samples are those not selected in a tree’s bootstrap sample; they are used to compute an error estimate without a separate hold-out set."
+    },
+    {
+      "q": "Which scenario is least suitable for Random Forest Regression?",
+      "options": [
+        "Predicting house prices",
+        "Modeling a linear relationship with few data points",
+        "Estimating complex non-linear interactions",
+        "Handling mixed categorical and numeric features"
+      ],
+      "answer": 1,
+      "explanation": "When the true relationship is simple and linear, a linear model may be more efficient; Random Forest can still work but is overkill."
+    },
+    {
+      "q": "If you increase 'max_features' to the total number of features, what effect is most likely?",
+      "options": [
+        "Higher bias, lower variance",
+        "Lower bias, higher variance",
+        "Both bias and variance increase",
+        "Both bias and variance decrease"
+      ],
+      "answer": 1,
+      "explanation": "Using all features makes trees more similar (higher correlation), which reduces the variance-reducing benefit of averaging, effectively increasing variance."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "random_forest_regression",
+  "visualizer": null
+}

@@ -1,0 +1,143 @@
+{
+  "summary": "Decision Tree Regression predicts a continuous target by recursively partitioning the feature space into rectangular regions and fitting a constant value in each leaf.",
+  "why": "It offers an intuitive, non-parametric way to model complex relationships without requiring feature scaling, making it a strong baseline for many regression problems.",
+  "intuition": "Imagine sorting books on a shelf by height: you first split the shelf into tall and short sections, then further divide each section until each small group contains books of almost the same height. The average height in each final group is your prediction.",
+  "math": [
+    {
+      "title": "Prediction in a leaf",
+      "latex": "\\hat{y}=\\frac{1}{N_{leaf}}\\sum_{i\\in leaf} y_i",
+      "explanation": "The predicted value for any sample that falls into a leaf is the mean of the training targets in that leaf."
+    },
+    {
+      "title": "Mean Squared Error (MSE) reduction",
+      "latex": "\\Delta MSE = MSE_{parent}-\\left(\\frac{N_{L}}{N}\\,MSE_{L}+\\frac{N_{R}}{N}\\,MSE_{R}\\right)",
+      "explanation": "When considering a split, the algorithm chooses the split that maximizes the reduction in MSE, where N, N_L, N_R are sample counts."
+    }
+  ],
+  "steps": [
+    "Start with all training data in the root node.",
+    "For each possible split, compute the reduction in MSE and select the split with the largest reduction.",
+    "Recursively repeat the splitting process on each child node until a stopping criterion is met (e.g., minimum samples per leaf or maximum depth).",
+    "Assign each leaf the mean of the target values of the training samples that fall there.",
+    "To predict, pass a new sample down the tree following the split rules until reaching a leaf and output the leaf’s mean value."
+  ],
+  "assumptions": [
+    "The relationship can be approximated by piecewise constant regions.",
+    "Features are informative enough for useful splits.",
+    "No strict distributional assumptions are required."
+  ],
+  "advantages": [
+    "Easy to interpret and visualize.",
+    "Handles both numerical and categorical features without scaling.",
+    "Captures non-linear interactions automatically."
+  ],
+  "limitations": [
+    "Can overfit if the tree grows too deep.",
+    "Predictions are discontinuous at split boundaries.",
+    "Sensitive to small variations in the data."
+  ],
+  "use_cases": [
+    "Estimating house prices from simple features like size and location.",
+    "Predicting energy consumption based on appliance usage patterns.",
+    "Modeling demand forecasting where interpretability is important."
+  ],
+  "mistakes": [
+    "Allowing unlimited depth leading to overfitting.",
+    "Ignoring the need for a validation set to tune hyper-parameters.",
+    "Using features with many unique values without proper preprocessing."
+  ],
+  "example": "Suppose we have three training points: (x=2, y=4), (x=5, y=10), (x=9, y=12). We allow a maximum depth of 1. Possible split at x=6 separates points {2,5} (left) and {9} (right). Left leaf mean = (4+10)/2 = 7, right leaf mean = 12. MSE left = ((4-7)^2+(10-7)^2)/2 = 9, MSE right = 0. Overall MSE = (2/3)*9 + (1/3)*0 = 6. This split is chosen. For a new point x=4, it falls left → prediction 7; for x=8, falls right → prediction 12.",
+  "code": "import numpy as np\nfrom sklearn.tree import DecisionTreeRegressor\n\nX = np.array([[2],[5],[9]])\ny = np.array([4,10,12])\nmodel = DecisionTreeRegressor(max_depth=1, random_state=0)\nmodel.fit(X, y)\nprint('Predictions for [4,8]:', model.predict(np.array([[4],[8]])))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does a decision tree regressor output for a given leaf?",
+      "a": "The mean of the target values of the training samples that fall into that leaf."
+    },
+    {
+      "level": "beginner",
+      "q": "Why is feature scaling not required for decision tree regression?",
+      "a": "Because splits are based on ordering of feature values, not on distances or gradients."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does the algorithm choose the best split at a node?",
+      "a": "It evaluates all candidate splits and selects the one that maximizes the reduction in mean squared error (or another impurity measure)."
+    },
+    {
+      "level": "intermediate",
+      "q": "What hyper-parameter controls the model’s capacity to overfit?",
+      "a": "Parameters such as max_depth, min_samples_leaf, and min_samples_split limit tree growth and thus overfitting."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain why decision tree regression is a piecewise constant estimator and its implication for bias-variance trade-off.",
+      "a": "Each leaf predicts a constant (the leaf mean), so the estimator is constant within each region and discontinuous at boundaries. Shallow trees have high bias (under-fitting) but low variance, while deep trees have low bias but high variance."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you reduce variance of a single decision tree without sacrificing interpretability?",
+      "a": "Use ensemble methods like bagging (Random Forest) or apply post-pruning to simplify the tree while retaining most predictive power."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which impurity measure is most commonly used for regression trees?",
+      "options": [
+        "Gini impurity",
+        "Entropy",
+        "Mean squared error",
+        "Information gain"
+      ],
+      "answer": 2,
+      "explanation": "Regression trees typically use reduction in mean squared error (MSE) as the splitting criterion."
+    },
+    {
+      "q": "What effect does increasing max_depth have on a decision tree regressor?",
+      "options": [
+        "Reduces training error and may increase test error",
+        "Increases both training and test error",
+        "Reduces both training and test error",
+        "Has no effect"
+      ],
+      "answer": 0,
+      "explanation": "A deeper tree can fit the training data better (lower training error) but may overfit, leading to higher test error."
+    },
+    {
+      "q": "Which of the following is NOT a stopping criterion for growing a regression tree?",
+      "options": [
+        "minimum samples per leaf",
+        "maximum number of features",
+        "maximum depth",
+        "minimum impurity decrease"
+      ],
+      "answer": 1,
+      "explanation": "The number of features is not a stopping criterion; it is a data property, not a growth condition."
+    },
+    {
+      "q": "In the worked example, what is the predicted value for x=8?",
+      "options": [
+        "7",
+        "12",
+        "10",
+        "9"
+      ],
+      "answer": 1,
+      "explanation": "x=8 falls to the right leaf (split at x=6), whose mean target is 12."
+    },
+    {
+      "q": "Which ensemble method combines many decision trees to reduce variance?",
+      "options": [
+        "Boosting",
+        "Bagging",
+        "Stacking",
+        "Voting"
+      ],
+      "answer": 1,
+      "explanation": "Bagging (e.g., Random Forest) builds multiple trees on bootstrapped samples and averages their predictions, reducing variance."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "decision_tree_regression",
+  "visualizer": null
+}

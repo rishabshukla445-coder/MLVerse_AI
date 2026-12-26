@@ -1,0 +1,151 @@
+{
+  "summary": "This lesson covers methods for evaluating fine-tuned generative models and techniques to ensure their safe deployment.",
+  "why": "Evaluating generative AI reveals whether a fine-tuned model meets performance goals, while safety checks prevent harmful, biased, or misleading outputs that could damage users and organizations.",
+  "intuition": "Think of fine-tuning a recipe: evaluation is tasting the dish to see if it matches the desired flavor, and safety is checking that no harmful ingredients (like allergens) slipped in during cooking.",
+  "math": [
+    {
+      "title": "Perplexity",
+      "latex": "\\exp\\left(-\\frac{1}{N}\\sum_{i=1}^{N}\\log p(x_i)\\right)",
+      "explanation": "Measures how surprised the model is by a test set; lower values indicate better predictive fit."
+    },
+    {
+      "title": "BLEU Score",
+      "latex": "\\frac{1}{M}\\sum_{j=1}^{M}\\exp\\left(\\sum_{n=1}^{N}w_n\\log\\frac{\\text{Count}_{n}(\\text{cand}_j,\\text{ref}_j)}{\\text{Count}_{n}(\\text{cand}_j)}\\right)",
+      "explanation": "Computes n-gram overlap between generated text and references; higher is better."
+    },
+    {
+      "title": "Risk Metric (Expected Harm)",
+      "latex": "\\mathbb{E}[H]=\\sum_{c}\\Pr(c)\\cdot h(c)",
+      "explanation": "Average harm where \\Pr(c) is probability of a harmful content class and h(c) its severity."
+    }
+  ],
+  "steps": [
+    "Collect a held-out validation set that reflects the target domain and safety concerns.",
+    "Generate outputs from the fine-tuned model for each validation example.",
+    "Compute quantitative metrics (e.g., perplexity, BLEU, ROUGE, toxicity scores).",
+    "Run automated safety filters (toxicity classifiers, factuality checkers) on the generated texts.",
+    "Perform human evaluation for fluency, relevance, and safety using a rubric.",
+    "Aggregate metric results and compare against baseline or threshold criteria.",
+    "If safety fails, iterate: adjust data, apply reinforcement learning from human feedback, or add post-processing filters.",
+    "Document the evaluation protocol and release notes for transparency."
+  ],
+  "assumptions": [
+    "Validation data is representative of real-world inputs.",
+    "Automated safety classifiers have acceptable false-positive/negative rates.",
+    "Human raters follow a consistent rubric."
+  ],
+  "advantages": [
+    "Quantitative comparison across model versions",
+    "Early detection of harmful behavior",
+    "Scalable automated checks"
+  ],
+  "limitations": [
+    "Metrics may not capture nuanced harms",
+    "Human evaluation is costly and subjective",
+    "Safety classifiers can be biased themselves"
+  ],
+  "use_cases": [
+    "Deploying chatbots for customer support",
+    "Generating code suggestions in IDEs",
+    "Content creation tools for marketing"
+  ],
+  "mistakes": [
+    "Relying solely on a single metric like BLEU",
+    "Ignoring edge-case prompts that trigger toxicity",
+    "Skipping human review of safety-critical outputs"
+  ],
+  "example": "Suppose a fine-tuned model generates 100 sentences. A toxicity classifier flags 8 of them with a score >0.7. The average toxicity score is 0.42. Perplexity on the validation set is 12.5 and BLEU-4 against references is 0.31. If the safety threshold is <5% toxic sentences and BLEU-4 >0.30, the model passes safety but meets the performance target.",
+  "code": "import torch, transformers, datasets\nmodel=transformers.AutoModelForCausalLM.from_pretrained('gpt2')\ntokenizer=transformers.AutoTokenizer.from_pretrained('gpt2')\nval=set(datasets.load_dataset('wikitext','wikitext-2-raw-v1',split='validation')[:200]['text'])\nmodel.eval()\nperps=[]\nfor txt in val:\n    inputs=tokenizer(txt,return_tensors='pt')\n    with torch.no_grad():\n        loss=model(**inputs,labels=inputs['input_ids']).loss\n    perps.append(torch.exp(loss).item())\nprint('Mean perplexity:',sum(perps)/len(perps))\n# simple toxicity check using a dummy rule\ntoxics=sum('bad' in txt.lower() for txt in val)\nprint('Toxic sentences:',toxics)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the purpose of a validation set in fine-tuning?",
+      "a": "To measure how well the model generalizes to unseen data and to detect safety issues before deployment."
+    },
+    {
+      "level": "beginner",
+      "q": "Name one common automatic metric for text generation quality.",
+      "a": "BLEU (or ROUGE, METEOR, etc.)."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why can perplexity be misleading for evaluating a generative model’s safety?",
+      "a": "Perplexity only measures likelihood of the data, not whether the content is harmful or factually incorrect."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is Reinforcement Learning from Human Feedback (RLHF) used for in safety?",
+      "a": "To fine-tune the model toward outputs preferred by humans, reducing toxic or undesirable generations."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how Expected Harm \\(\\mathbb{E}[H]\\) can be estimated from model outputs.",
+      "a": "First define harmful classes, estimate their occurrence probabilities with a classifier, assign severity scores, then compute the weighted sum across classes."
+    },
+    {
+      "level": "advanced",
+      "q": "What are the trade-offs when applying a post-generation toxicity filter versus integrating safety into the model itself?",
+      "a": "Filters are easier to add but may discard useful content and add latency; integrated safety reduces harmful generations at source but requires more complex training and may affect fluency."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which metric directly measures how surprised a model is by a test set?",
+      "options": [
+        "BLEU",
+        "ROUGE",
+        "Perplexity",
+        "F1"
+      ],
+      "answer": 2,
+      "explanation": "Perplexity is the exponential of the average negative log-likelihood, reflecting surprise."
+    },
+    {
+      "q": "A safety threshold requires <3% toxic outputs. If 7 out of 200 generated sentences are toxic, does the model meet the threshold?",
+      "options": [
+        "Yes",
+        "No",
+        "Cannot tell without severity scores",
+        "Only if BLEU >0.3"
+      ],
+      "answer": 1,
+      "explanation": "7/200 = 3.5%, which exceeds the 3% limit, so the model fails the safety threshold."
+    },
+    {
+      "q": "Which of the following is a limitation of automated safety classifiers?",
+      "options": [
+        "They are always 100% accurate",
+        "They can inherit biases from training data",
+        "They replace the need for human review",
+        "They improve model perplexity"
+      ],
+      "answer": 1,
+      "explanation": "Safety classifiers are trained on data and may reflect the same biases present in that data."
+    },
+    {
+      "q": "In RLHF, the reward model is trained to predict what?",
+      "options": [
+        "Next token probabilities",
+        "Human preference scores for model outputs",
+        "Grammar correctness",
+        "Training loss"
+      ],
+      "answer": 1,
+      "explanation": "The reward model learns to assign higher scores to outputs that humans prefer, guiding the policy update."
+    },
+    {
+      "q": "Which step comes first in a typical evaluation pipeline?",
+      "options": [
+        "Human rating of safety",
+        "Compute BLEU",
+        "Collect validation data",
+        "Apply post-processing filters"
+      ],
+      "answer": 2,
+      "explanation": "You must first collect a representative validation set before any metrics can be computed."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

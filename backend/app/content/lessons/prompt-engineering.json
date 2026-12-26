@@ -1,0 +1,145 @@
+{
+  "summary": "Prompt engineering is the practice of designing inputs to large language models to elicit desired, reliable, and controllable outputs.",
+  "why": "Effective prompts unlock the full potential of LLMs, reducing trial-and-error, improving safety, and enabling consistent performance across tasks such as summarization, code generation, and reasoning.",
+  "intuition": "Think of a prompt like a recipe: the right ingredients (words), order, and instructions guide the chef (the model) to produce the dish you expect, whereas a vague recipe leads to unpredictable results.",
+  "math": [
+    {
+      "title": "Softmax over logits",
+      "latex": "p_i = \\frac{e^{z_i}}{\\sum_j e^{z_j}}",
+      "explanation": "LLMs convert token scores (logits) into probabilities with a softmax; prompt engineering can shift logits by adding bias tokens."
+    },
+    {
+      "title": "Logit bias from prefix",
+      "latex": "z'_i = z_i + \\mathbf{b}\\cdot\\mathbf{1}_{\\text{token }i\\in\\text{prefix}}",
+      "explanation": "Appending a prefix changes the hidden state, effectively adding a bias \\mathbf{b} to logits of tokens that follow the prefix."
+    }
+  ],
+  "steps": [
+    "Identify the target task and the exact output format you need.",
+    "Choose a clear instruction style (imperative, question, or fill-in-the-blank).",
+    "Add context or examples (few-shot) that illustrate the desired behavior.",
+    "Place constraints (length limits, style guidelines) explicitly in the prompt.",
+    "Iterate: run the model, inspect the output, and refine wording or examples.",
+    "Optionally use token-level biasing or temperature settings to fine-tune randomness.",
+    "Validate the final prompt on a held-out set of inputs."
+  ],
+  "assumptions": [
+    "The model has been pretrained on diverse text.",
+    "Tokenization is deterministic for the chosen model.",
+    "Prompt length stays within the model's context window."
+  ],
+  "advantages": [
+    "Reduces need for fine-tuning costly models.",
+    "Can be applied to any downstream task quickly.",
+    "Improves interpretability of model behavior."
+  ],
+  "limitations": [
+    "Sensitive to slight wording changes.",
+    "May still produce hallucinations despite careful prompts.",
+    "Context window limits the amount of example data you can provide."
+  ],
+  "use_cases": [
+    "Zero-shot classification",
+    "Controlled text generation (tone, style)",
+    "Data extraction via structured prompts"
+  ],
+  "mistakes": [
+    "Using ambiguous language or multiple intents in one prompt.",
+    "Overloading the prompt with too many examples causing truncation.",
+    "Neglecting to set temperature or max tokens for deterministic output."
+  ],
+  "example": "Prompt: \"Summarize the following in one sentence: \\n\\nArtificial intelligence (AI) is a field of computer science that creates systems capable of performing tasks that normally require human intelligence, such as visual perception, speech recognition, decision-making, and language translation.\\n\\nSummary:\"\\nModel output: \"AI develops systems that perform tasks like perception, speech recognition, decision-making, and translation, which normally need human intelligence.\" The summary length is exactly one sentence as instructed.",
+  "code": "import torch\nfrom transformers import AutoModelForCausalLM, AutoTokenizer\nmodel_name = \"gpt2\"\ntokenizer = AutoTokenizer.from_pretrained(model_name)\nmodel = AutoModelForCausalLM.from_pretrained(model_name)\nprompt = \"Summarize in one sentence: Artificial intelligence (AI) is a field of computer science that creates systems capable of performing tasks that normally require human intelligence.\"\ninputs = tokenizer(prompt, return_tensors=\"pt\")\noutput = model.generate(**inputs, max_new_tokens=30, temperature=0.7, do_sample=False)\nprint(tokenizer.decode(output[0], skip_special_tokens=True))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is prompt engineering?",
+      "a": "Designing the wording and structure of inputs to guide a language model toward desired outputs."
+    },
+    {
+      "level": "beginner",
+      "q": "Why add examples to a prompt?",
+      "a": "Examples (few-shot) show the model the pattern you expect, improving accuracy without fine-tuning."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does temperature affect prompt results?",
+      "a": "Higher temperature increases randomness in token sampling, while lower temperature makes outputs more deterministic."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is a common pitfall when using very long prompts?",
+      "a": "The prompt may exceed the model's context window, causing truncation of earlier instructions or examples."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how a prefix can bias logits mathematically.",
+      "a": "Appending a prefix changes the hidden state, effectively adding a constant bias vector \\mathbf{b} to the logits of subsequent tokens, shifting their probabilities via the softmax."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you use token-level biasing to force a model to output a specific word?",
+      "a": "By adding a large positive logit bias to the target token ID (and optionally negative bias to others) before softmax, you increase its probability of being sampled."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which of the following best describes a \"few-shot\" prompt?",
+      "options": [
+        "A single instruction without examples",
+        "An instruction followed by several input-output pairs",
+        "A prompt that uses temperature=0",
+        "A prompt limited to 10 tokens"
+      ],
+      "answer": 1,
+      "explanation": "Few-shot prompting provides a few example pairs to illustrate the desired behavior."
+    },
+    {
+      "q": "What does setting temperature=0 do?",
+      "options": [
+        "Makes output completely random",
+        "Ensures deterministic, highest-probability sampling",
+        "Increases token diversity",
+        "Reduces context window size"
+      ],
+      "answer": 1,
+      "explanation": "Temperature 0 forces the model to pick the token with highest probability at each step, yielding deterministic output."
+    },
+    {
+      "q": "Why might a prompt that is too long fail?",
+      "options": [
+        "The model will ignore the last token",
+        "The prompt may exceed the context window and be truncated",
+        "Higher temperature is required for long prompts",
+        "The tokenizer cannot handle long strings"
+      ],
+      "answer": 1,
+      "explanation": "If the prompt exceeds the model's maximum context length, earlier parts are cut off, potentially removing crucial instructions."
+    },
+    {
+      "q": "Which technique can directly modify token probabilities without changing the text?",
+      "options": [
+        "Changing the temperature",
+        "Applying a logit bias",
+        "Increasing max_new_tokens",
+        "Using a different tokenizer"
+      ],
+      "answer": 1,
+      "explanation": "Logit bias adds a constant to specific token logits before softmax, altering their selection probability."
+    },
+    {
+      "q": "In prompt engineering, what is the main purpose of specifying \"output format\"?",
+      "options": [
+        "To reduce token count",
+        "To guide the model to produce parsable, predictable results",
+        "To increase model size",
+        "To change the underlying architecture"
+      ],
+      "answer": 1,
+      "explanation": "Explicitly stating the desired format (e.g., JSON, bullet list) helps the model generate output that matches downstream processing requirements."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

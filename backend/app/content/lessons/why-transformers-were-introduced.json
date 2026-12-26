@@ -1,0 +1,150 @@
+{
+  "summary": "Transformers were introduced to overcome the sequential bottleneck of RNNs and capture long-range dependencies efficiently using self-attention.",
+  "why": "By enabling parallel processing of sequence elements and modeling global context, Transformers dramatically improved training speed and performance on tasks like translation, leading to a new era of large-scale language models.",
+  "intuition": "Imagine a group discussion where each participant can instantly hear and weigh every other's comments, rather than waiting for a turn-by-turn conversation; self-attention lets each token instantly consider all others.",
+  "math": [
+    {
+      "title": "Scaled Dot-Product Attention",
+      "latex": "\\text{Attention}(Q,K,V)=\\text{softmax}\\left(\\frac{QK^{T}}{\\sqrt{d_k}}\\right)V",
+      "explanation": "Queries, keys, and values are projected from the input; the dot product measures similarity, scaled by \\sqrt{d_k} to keep gradients stable, then softmax yields attention weights."
+    },
+    {
+      "title": "Multi-Head Attention",
+      "latex": "\\text{MHA}(X)=\\text{Concat}(\\text{head}_1,\\dots,\\text{head}_h)W^O",
+      "explanation": "Multiple attention heads run in parallel on different linear projections, allowing the model to capture diverse relational patterns."
+    },
+    {
+      "title": "Positional Encoding",
+      "latex": "PE_{(pos,2i)}=\\sin\\left(\\frac{pos}{10000^{2i/d_{model}}}\\right),\\;PE_{(pos,2i+1)}=\\cos\\left(\\frac{pos}{10000^{2i/d_{model}}}\\right)",
+      "explanation": "Since attention is order-agnostic, sinusoidal encodings inject token position information into the embeddings."
+    }
+  ],
+  "steps": [
+    "Embed input tokens and add sinusoidal positional encodings.",
+    "Project embeddings to queries, keys, and values for each head.",
+    "Compute scaled dot-product attention for each head and concatenate results.",
+    "Apply a linear output projection (W^O) to form the multi-head output.",
+    "Pass through a residual connection and layer-norm.",
+    "Feed the result into a position-wise feed-forward network.",
+    "Apply another residual connection and layer-norm to obtain the final layer output."
+  ],
+  "assumptions": [
+    "Tokens can be represented as dense vectors",
+    "Sequence length fits in GPU memory",
+    "Self-attention captures relevant dependencies"
+  ],
+  "advantages": [
+    "Parallelizable across sequence positions",
+    "Handles long-range dependencies better than RNNs",
+    "Scales well with data and compute"
+  ],
+  "limitations": [
+    "Quadratic memory/computation w.r.t. sequence length",
+    "Requires large datasets to fully realize potential",
+    "Positional encodings are fixed, limiting flexibility"
+  ],
+  "use_cases": [
+    "Machine translation",
+    "Document summarization",
+    "Protein sequence modeling"
+  ],
+  "mistakes": [
+    "Omitting residual connections leading to training instability",
+    "Using too few attention heads, limiting expressivity",
+    "Forgetting to scale the dot product, causing softmax saturation"
+  ],
+  "example": "Consider a 3-token sequence with embeddings [1,0], [0,1], [1,1] and d_k=2. Queries=Keys=Values=embeddings. Compute QK^T=[[1,0,1],[0,1,1],[1,1,2]]. Scale by \\sqrt{2}≈1.414 → [[0.71,0,0.71],[0,0.71,0.71],[0.71,0.71,1.41]]. Apply softmax row-wise → [[0.42,0.18,0.40],[0.18,0.42,0.40],[0.28,0.28,0.44]]. Multiply by V gives attention output ≈[[0.70,0.58],[0.58,0.70],[0.72,0.72]].",
+  "code": "import torch\nimport torch.nn as nn\n\ndef simple_transformer_step(x):\n    # x: (seq_len, d_model)\n    d_model=4\n    n_head=2\n    attn = nn.MultiheadAttention(embed_dim=d_model, num_heads=n_head, batch_first=True)\n    # add dummy positional encodings\n    pos = torch.arange(x.size(0)).unsqueeze(1).float()\n    pe = torch.sin(pos/10000**(torch.arange(d_model).float()/d_model))\n    x = x + pe\n    out,_ = attn(x.unsqueeze(0), x.unsqueeze(0), x.unsqueeze(0))\n    return out.squeeze(0)\n\nx=torch.tensor([[1.,0.,0.,0.],[0.,1.,0.,0.],[1.,1.,0.,0.]])\nprint(simple_transformer_step(x))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What problem do Transformers solve compared to RNNs?",
+      "a": "They remove the sequential processing bottleneck, allowing parallel computation of all positions."
+    },
+    {
+      "level": "beginner",
+      "q": "Why is a scaling factor used in dot-product attention?",
+      "a": "To keep the magnitude of the dot products from growing with dimension, which stabilizes the softmax gradients."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does multi-head attention increase model capacity?",
+      "a": "Each head learns its own linear projections, enabling the model to attend to different representation subspaces simultaneously."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the purpose of residual connections in a Transformer layer?",
+      "a": "They help gradients flow and preserve the original input signal, making deep training stable."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the computational complexity of self-attention with respect to sequence length L and model dimension d.",
+      "a": "Self-attention costs O(L^2·d) for the QK^T operation and O(L·d^2) for the final linear projections; the quadratic term dominates for long sequences."
+    },
+    {
+      "level": "advanced",
+      "q": "Why might sinusoidal positional encodings be preferred over learned ones in some settings?",
+      "a": "Sinusoidal encodings allow the model to extrapolate to sequence lengths longer than seen during training because they provide a deterministic, continuous function of position."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the main advantage of self-attention over recurrent connections?",
+      "options": [
+        "Handles variable-length inputs",
+        "Allows parallel computation across positions",
+        "Reduces model size",
+        "Eliminates need for embeddings"
+      ],
+      "answer": 1,
+      "explanation": "Self-attention computes all token interactions simultaneously, enabling parallelism."
+    },
+    {
+      "q": "In scaled dot-product attention, the scaling factor is \\sqrt{d_k}. What would happen if we omitted it?",
+      "options": [
+        "Softmax would become sharper",
+        "Gradients would vanish",
+        "Training would be faster",
+        "Model would overfit"
+      ],
+      "answer": 0,
+      "explanation": "Without scaling, large dot-product values push softmax toward extreme one-hot distributions, making gradients small."
+    },
+    {
+      "q": "How many times is layer-norm applied in a standard Transformer encoder layer?",
+      "options": [
+        "Once",
+        "Twice",
+        "Three times",
+        "Never"
+      ],
+      "answer": 1,
+      "explanation": "Layer-norm is applied after the multi-head attention sub-layer and after the feed-forward sub-layer, each with a residual connection."
+    },
+    {
+      "q": "Which of the following is a limitation of the original Transformer architecture?",
+      "options": [
+        "Quadratic memory cost",
+        "Inability to process sequences longer than 512 tokens",
+        "Lack of attention mechanism",
+        "No support for GPU acceleration"
+      ],
+      "answer": 0,
+      "explanation": "Self-attention requires O(L^2) memory, limiting very long sequences."
+    },
+    {
+      "q": "What does a 'head' in multi-head attention represent?",
+      "options": [
+        "A separate neural network",
+        "A distinct set of Q,K,V linear projections",
+        "An additional loss term",
+        "A positional encoding vector"
+      ],
+      "answer": 1,
+      "explanation": "Each head uses its own learned projections to compute attention in a subspace of the model dimension."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

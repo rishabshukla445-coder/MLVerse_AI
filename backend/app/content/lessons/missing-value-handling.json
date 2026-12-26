@@ -1,0 +1,152 @@
+{
+  "summary": "Missing-value handling techniques prepare datasets by addressing absent entries, enabling robust model training and evaluation.",
+  "why": "Real-world data often contain gaps due to sensor failures, survey non-responses, or data integration errors. Ignoring or mishandling these gaps can bias models, reduce predictive power, and cause runtime errors.",
+  "intuition": "Think of a puzzle with missing pieces: you can either leave holes (ignore them), replace them with similar pieces (impute), or reshape the puzzle to fit the missing parts (model-based handling). Each approach affects the final picture differently.",
+  "math": [
+    {
+      "title": "Mean Imputation",
+      "latex": "\\hat{x}=\\frac{1}{n}\\sum_{i=1}^{n}x_i",
+      "explanation": "Replace a missing numeric value with the average of the observed values in that feature."
+    },
+    {
+      "title": "Variance of Imputed Mean",
+      "latex": "\\operatorname{Var}(\\hat{x})=\\frac{\\sigma^2}{n}",
+      "explanation": "Imputed values add uncertainty; the variance of the mean estimate decreases with more observed samples."
+    },
+    {
+      "title": "Indicator Variable",
+      "latex": "z_i=\\begin{cases}1 & \\text{if }x_i\\text{ is missing}\\\\0 & \\text{otherwise}\\end{cases}",
+      "explanation": "A binary flag can be added to inform the model which entries were originally missing."
+    }
+  ],
+  "steps": [
+    "Identify columns with missing entries using pandas isnull() or similar.",
+    "Choose a strategy: deletion, simple imputation (mean/median/mode), advanced imputation (KNN, MICE), or model-based handling.",
+    "If deleting, drop rows or columns based on a missing-value threshold.",
+    "For simple numeric imputation, compute the statistic (mean/median) on the non-missing values and fill missing slots.",
+    "For categorical data, use the most frequent category or a new \"Missing\" label.",
+    "Optionally add missing-indicator columns to preserve information about the original gaps.",
+    "If using advanced methods, fit the imputer on the training set and transform both train and test consistently.",
+    "Validate the impact by comparing model performance with and without imputation.",
+    ""
+  ],
+  "assumptions": [
+    "Missingness mechanism is at least MAR (Missing At Random) for simple imputation.",
+    "Feature distribution is roughly symmetric for mean imputation to be reasonable.",
+    "Imputed values approximate the true underlying values. "
+  ],
+  "advantages": [
+    "Retains all samples, preserving dataset size.",
+    "Simple methods are fast and easy to implement.",
+    "Indicator variables allow models to learn patterns of missingness."
+  ],
+  "limitations": [
+    "Mean/median imputation can distort variance and relationships.",
+    "Assumes missingness does not depend on unobserved values (not MNAR).",
+    "Advanced imputers are computationally expensive and may overfit."
+  ],
+  "use_cases": [
+    "Survey data with occasional non-responses.",
+    "Sensor streams where occasional readings drop out.",
+    "Pre-processing step before feeding data to tree-based or linear models."
+  ],
+  "mistakes": [
+    "Imputing using statistics computed on the test set (data leakage).",
+    "Dropping columns with many missing values without checking importance.",
+    "Forgetting to add missing-indicator when missingness carries signal."
+  ],
+  "example": "Consider a dataset with a single numeric feature: [5, ?, 7, 9, ?, 4].\nStep 1: Compute mean of observed values: (5+7+9+4)/4 = 6.25.\nStep 2: Replace '?' with 6.25 → [5, 6.25, 7, 9, 6.25, 4].\nStep 3: Add indicator column: [0,1,0,0,1,0].\nNow the model sees both the imputed values and a flag showing which were originally missing.",
+  "code": "import pandas as pd\nfrom sklearn.impute import SimpleImputer\n\n# Sample data\nX = pd.DataFrame({\n    'age': [25, None, 30, 22, None, 28],\n    'city': ['NY', 'LA', None, 'NY', 'SF', None]\n})\n\n# Numeric imputer (mean)\nnum_imp = SimpleImputer(strategy='mean')\nX['age'] = num_imp.fit_transform(X[['age']])\n\n# Categorical imputer (most_frequent) with a missing indicator\ncat_imp = SimpleImputer(strategy='most_frequent', fill_value='Missing')\nX['city'] = cat_imp.fit_transform(X[['city']])\n\n# Add missing indicators\nX['age_missing'] = X['age'].isnull().astype(int)\nX['city_missing'] = X['city'].isin(['Missing']).astype(int)\n\nprint(X)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the simplest way to handle missing numeric values?",
+      "a": "Replace them with the column mean, median, or mode."
+    },
+    {
+      "level": "beginner",
+      "q": "Why should you avoid computing imputation statistics on the test set?",
+      "a": "It leaks information from the test data into training, leading to overly optimistic performance estimates."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the difference between MCAR, MAR, and MNAR missingness mechanisms.",
+      "a": "MCAR: missingness is independent of any data. MAR: missingness depends only on observed variables. MNAR: missingness depends on the unobserved value itself."
+    },
+    {
+      "level": "intermediate",
+      "q": "When would you prefer K-Nearest Neighbors imputation over mean imputation?",
+      "a": "When the feature exhibits non-linear relationships and you want to preserve local structure by borrowing values from similar instances."
+    },
+    {
+      "level": "advanced",
+      "q": "How does Multiple Imputation by Chained Equations (MICE) work conceptually?",
+      "a": "MICE iteratively fits a regression model for each incomplete variable conditional on all other variables, drawing draws from the posterior to create multiple complete datasets, which are later pooled."
+    },
+    {
+      "level": "advanced",
+      "q": "What are the risks of using a missing-indicator variable with tree-based models?",
+      "a": "Tree algorithms can split on the indicator, potentially overfitting to the missingness pattern, especially if missingness is correlated with the target in the training data but not in new data."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which imputation method preserves the original variance of a numeric feature?",
+      "options": [
+        "Mean imputation",
+        "Median imputation",
+        "KNN imputation",
+        "Dropping rows"
+      ],
+      "answer": 2,
+      "explanation": "KNN imputation uses values from similar instances, better maintaining the feature's distribution and variance."
+    },
+    {
+      "q": "If a column has 60% missing values, the most appropriate action is:",
+      "options": [
+        "Mean impute all missing entries",
+        "Drop the column",
+        "Add a missing indicator only",
+        "Replace missing with zero"
+      ],
+      "answer": 1,
+      "explanation": "When a large proportion is missing, the column may carry little reliable information, so dropping it is often safest."
+    },
+    {
+      "q": "Which missingness mechanism allows unbiased parameter estimation using only observed data?",
+      "options": [
+        "MCAR",
+        "MAR",
+        "MNAR",
+        "All of the above"
+      ],
+      "answer": 0,
+      "explanation": "Under MCAR, the missingness is completely random, so analyses on observed data remain unbiased."
+    },
+    {
+      "q": "What does the SimpleImputer strategy='most_frequent' do for categorical data?",
+      "options": [
+        "Uses the mode of the column",
+        "Uses the median of the column",
+        "Fills with a constant string 'Missing'",
+        "Leaves missing values unchanged"
+      ],
+      "answer": 0,
+      "explanation": "'most_frequent' replaces missing entries with the most common category (mode)."
+    },
+    {
+      "q": "Why might adding a missing-indicator column improve model performance?",
+      "options": [
+        "It reduces dimensionality",
+        "It encodes information about the missingness pattern",
+        "It eliminates the need for imputation",
+        "It guarantees linear separability"
+      ],
+      "answer": 1,
+      "explanation": "The indicator tells the model whether a value was originally missing, which can be predictive if missingness correlates with the target."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

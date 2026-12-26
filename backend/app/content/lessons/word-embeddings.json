@@ -1,0 +1,144 @@
+{
+  "summary": "Word embeddings map words to dense vectors that capture semantic and syntactic relationships, enabling machines to process text numerically.",
+  "why": "They allow algorithms to reason about meaning, perform similarity searches, and serve as inputs to downstream models, dramatically improving performance over sparse bag-of-words representations.",
+  "intuition": "Think of each word as a point in a room: words that are friends (similar meaning) sit close together, while unrelated words sit far apart; the coordinates of each point are the embedding vector.",
+  "math": [
+    {
+      "title": "Cosine similarity",
+      "latex": "\\text{cosine}(u,v)=\\frac{u\\cdot v}{\\|u\\|\\,\\|v\\|}",
+      "explanation": "Measures angular closeness of two word vectors, often used to assess semantic similarity."
+    },
+    {
+      "title": "Skip-gram objective (negative sampling)",
+      "latex": "\\mathcal{L}=\\sum_{(w,c)\\in D}\\Big[\\log \\sigma(v_c^{\\top} v_w)+\\sum_{i=1}^k\\log \\sigma(-v_{n_i}^{\\top} v_w)\\Big]",
+      "explanation": "Maximizes probability of observed word-context pairs while minimizing for sampled negative words."
+    }
+  ],
+  "steps": [
+    "Collect a large text corpus and build a vocabulary of tokens.",
+    "Initialize a random vector for each token (e.g., 100-dimensional).",
+    "Define a training objective (e.g., skip-gram or CBOW) that predicts context words from a target word.",
+    "Iterate over sliding windows, updating vectors via stochastic gradient descent or negative sampling.",
+    "After many epochs, similar words acquire similar vectors.",
+    "Optionally, fine-tune embeddings on a downstream task or reduce dimensionality with PCA."
+  ],
+  "assumptions": [
+    "Co-occurrence patterns reflect meaning",
+    "Large enough corpus to capture diverse contexts",
+    "Embedding dimension is sufficient but not too large"
+  ],
+  "advantages": [
+    "Dense representation reduces memory",
+    "Encodes semantic similarity",
+    "Transferable across tasks"
+  ],
+  "limitations": [
+    "Rare words may have poor vectors",
+    "Context-independent (static) embeddings lose polysemy",
+    "Training can be computationally intensive"
+  ],
+  "use_cases": [
+    "Text classification",
+    "Information retrieval",
+    "Word similarity queries"
+  ],
+  "mistakes": [
+    "Using too small a corpus",
+    "Choosing an overly low embedding dimension",
+    "Ignoring OOV handling"
+  ],
+  "example": "Consider a tiny corpus: [\"king\", \"queen\", \"man\", \"woman\"]. After training a 2-D skip-gram, we might obtain vectors: king=(0.8,0.6), queen=(0.7,0.7), man=(0.9,0.4), woman=(0.6,0.8). Cosine similarity king-queen ≈0.99, king-man ≈0.98, queen-woman ≈0.99, showing gender pairs are close and king-queen ≈ man-woman relationship.",
+  "code": "import numpy as np\nfrom sklearn.metrics.pairwise import cosine_similarity\n# toy vectors from the example above\nvectors = {\n    'king': np.array([0.8,0.6]),\n    'queen': np.array([0.7,0.7]),\n    'man': np.array([0.9,0.4]),\n    'woman': np.array([0.6,0.8])\n}\n# compute similarity matrix\nnames = list(vectors)\nmat = np.stack([vectors[n] for n in names])\nsim = cosine_similarity(mat)\nprint('Similarity matrix:')\nprint(sim)\n",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is a word embedding?",
+      "a": "A dense numeric vector that represents a word’s meaning based on its usage in text."
+    },
+    {
+      "level": "beginner",
+      "q": "Why are embeddings preferred over one-hot vectors?",
+      "a": "Because they are low-dimensional and capture similarity, while one-hot vectors are high-dimensional and orthogonal."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the difference between skip-gram and CBOW models.",
+      "a": "Skip-gram predicts context words from a target word; CBOW predicts the target word from its surrounding context."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is negative sampling and why is it used?",
+      "a": "It samples a few ‘negative’ words for each positive pair to approximate the softmax, reducing computational cost."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you make static embeddings contextual?",
+      "a": "By fine-tuning them within a transformer model or by using techniques like retrofitting with external knowledge graphs."
+    },
+    {
+      "level": "advanced",
+      "q": "Describe how the analogy king-man + woman ≈ queen is computed with vectors.",
+      "a": "Compute vector = v_king − v_man + v_woman; the nearest word to this result (by cosine similarity) is typically ‘queen’."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which similarity measure is most commonly used with word embeddings?",
+      "options": [
+        "Euclidean distance",
+        "Manhattan distance",
+        "Cosine similarity",
+        "Jaccard index"
+      ],
+      "answer": 2,
+      "explanation": "Cosine similarity captures angular closeness and is scale-invariant, making it ideal for dense vectors."
+    },
+    {
+      "q": "In the skip-gram model, what is the role of the context window size?",
+      "options": [
+        "Determines embedding dimension",
+        "Controls number of negative samples",
+        "Sets how many surrounding words are predicted",
+        "Specifies learning rate"
+      ],
+      "answer": 2,
+      "explanation": "The window size defines how many words to the left and right are considered context for each target word."
+    },
+    {
+      "q": "Which of the following is a limitation of static word embeddings?",
+      "options": [
+        "They require GPU training",
+        "They cannot represent polysemy",
+        "They are always 300 dimensions",
+        "They are not differentiable"
+      ],
+      "answer": 1,
+      "explanation": "Static embeddings assign one vector per word, so they cannot distinguish multiple senses of a word."
+    },
+    {
+      "q": "What does negative sampling approximate in training word2vec?",
+      "options": [
+        "Full softmax probability distribution",
+        "Sigmoid activation function",
+        "Batch normalization",
+        "Dropout regularization"
+      ],
+      "answer": 0,
+      "explanation": "Negative sampling provides a cheap approximation to the full softmax over the entire vocabulary."
+    },
+    {
+      "q": "Which library provides pre-trained embeddings like GloVe and fastText?",
+      "options": [
+        "scikit-learn",
+        "NLTK",
+        "spaCy",
+        "TensorFlow"
+      ],
+      "answer": 2,
+      "explanation": "spaCy includes utilities to load GloVe, fastText, and other pre-trained embeddings."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

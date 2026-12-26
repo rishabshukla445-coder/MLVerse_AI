@@ -1,0 +1,149 @@
+{
+  "summary": "Mean Shift is a non-parametric clustering algorithm that iteratively shifts data points towards the mode of their local density estimate, forming clusters around high-density regions.",
+  "why": "It automatically discovers the number of clusters and can capture arbitrarily shaped cluster boundaries, making it valuable when the underlying distribution is unknown or complex.",
+  "intuition": "Imagine a crowd of people on a hill. Each person looks around, steps toward the direction where most people are gathered, and repeats this until everyone ends up at the highest peak of the hill. Those peaks correspond to cluster centers.",
+  "math": [
+    {
+      "title": "Kernel Density Estimate",
+      "latex": "\\hat{f}(x)=\\frac{1}{n h^d}\\sum_{i=1}^{n}K\\left(\\frac{x-x_i}{h}\\right)",
+      "explanation": "The density at point x is estimated by averaging a kernel function K (often Gaussian) centered at each data point, scaled by bandwidth h."
+    },
+    {
+      "title": "Mean Shift Vector",
+      "latex": "m(x)=\\frac{\\sum_{i=1}^{n}x_i\\,K\\left(\\frac{x-x_i}{h}\\right)}{\\sum_{i=1}^{n}K\\left(\\frac{x-x_i}{h}\\right)}-x",
+      "explanation": "The vector points from the current location x to the weighted mean of points in its neighbourhood; moving along this vector increases the density estimate."
+    },
+    {
+      "title": "Update Rule",
+      "latex": "x\\leftarrow x + m(x)",
+      "explanation": "Iteratively shift each point by its mean shift vector until convergence (i.e., the shift magnitude falls below a threshold)."
+    }
+  ],
+  "steps": [
+    "Choose a kernel (e.g., Gaussian) and a bandwidth h.",
+    "For each data point compute its mean shift vector using the weighted average of neighbours within the kernel.",
+    "Move the point by adding the mean shift vector to its current location.",
+    "Repeat the computation and shift until the movement is smaller than a tolerance or a maximum number of iterations is reached.",
+    "After convergence, points that end up at the same mode (within a small radius) are assigned to the same cluster.",
+    "Optionally, compute the final cluster centers as the modes and label each original point accordingly."
+  ],
+  "assumptions": [
+    "Data density is smooth enough for kernel estimation",
+    "Bandwidth h is appropriate for the scale of the data",
+    "Clusters correspond to modes of the underlying density"
+  ],
+  "advantages": [
+    "No need to pre-specify number of clusters",
+    "Can find clusters of arbitrary shape",
+    "Robust to outliers because they are attracted to nearby dense regions"
+  ],
+  "limitations": [
+    "Computationally intensive for large datasets (O(n^2) without acceleration)",
+    "Result heavily depends on bandwidth choice",
+    "May merge nearby clusters if bandwidth is too large"
+  ],
+  "use_cases": [
+    "Image segmentation where region shapes vary",
+    "Geospatial hotspot detection (e.g., crime or disease clusters)",
+    "Mode-based clustering of high-dimensional feature embeddings"
+  ],
+  "mistakes": [
+    "Using a bandwidth that is too small, leading to many tiny clusters",
+    "Neglecting to scale/standardize features before applying the kernel",
+    "Assuming convergence after a fixed small number of iterations without checking shift magnitude"
+  ],
+  "example": "Consider points on a line: {1,2,2.5,5,5.5,6}. Use a Gaussian kernel with bandwidth h=1. For point x=2, neighbours weighted by K((x-xi)/h) are roughly [1,2,2.5]. The weighted mean ≈ (1·0.61+2·1+2.5·0.88)/(0.61+1+0.88)≈2.07, so shift ≈0.07. Repeating moves 2→2.07→2.13→… until it stabilises near 2.2, the local mode. Points {1,2,2.5} all converge to ~2.2, forming one cluster, while {5,5.5,6} converge to ~5.5, forming a second cluster.",
+  "code": "import numpy as np\nfrom sklearn.cluster import MeanShift, estimate_bandwidth\n\nX = np.array([[1],[2],[2.5],[5],[5.5],[6]])\nbandwidth = estimate_bandwidth(X, quantile=0.2, n_samples=len(X))\nms = MeanShift(bandwidth=bandwidth, bin_seeding=True)\nms.fit(X)\nprint('Cluster centers:', ms.cluster_centers_.ravel())\nprint('Labels:', ms.labels_)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main idea behind Mean Shift clustering?",
+      "a": "It repeatedly moves each point toward the average of points in its neighbourhood until convergence, forming clusters around density peaks."
+    },
+    {
+      "level": "beginner",
+      "q": "How does Mean Shift decide the number of clusters?",
+      "a": "The algorithm does not require a preset number; clusters emerge as points converge to distinct modes of the estimated density."
+    },
+    {
+      "level": "intermediate",
+      "q": "What role does the bandwidth parameter play in Mean Shift?",
+      "a": "Bandwidth controls the size of the neighbourhood considered by the kernel; a small bandwidth yields many fine clusters, while a large bandwidth merges nearby modes."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why is Mean Shift considered a non-parametric method?",
+      "a": "It makes no assumptions about the shape or number of clusters and estimates the underlying density directly from the data."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how the mean shift vector is derived from the gradient of the kernel density estimate.",
+      "a": "The gradient of the KDE ∇\\hat{f}(x) is proportional to the product of the density estimate and the mean shift vector m(x); setting the gradient to zero leads to m(x)=0, i.e., points at modes."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you accelerate Mean Shift for large datasets?",
+      "a": "Techniques include using a tree-based nearest-neighbour search, limiting updates to a subset of seed points (bin_seeding), or employing a fast approximate KDE such as the Fast Gauss Transform."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which kernel is most commonly used with Mean Shift?",
+      "options": [
+        "Linear",
+        "Polynomial",
+        "Gaussian",
+        "Sigmoid"
+      ],
+      "answer": 2,
+      "explanation": "The Gaussian kernel provides smooth weighting and is the default in most implementations."
+    },
+    {
+      "q": "If the bandwidth is set too large, the algorithm will:",
+      "options": [
+        "Create many tiny clusters",
+        "Merge distinct clusters into one",
+        "Fail to converge",
+        "Ignore outliers"
+      ],
+      "answer": 1,
+      "explanation": "A large bandwidth smooths the density excessively, causing separate modes to blend into a single mode."
+    },
+    {
+      "q": "What is the computational complexity of the naïve Mean Shift algorithm per iteration?",
+      "options": [
+        "O(n)",
+        "O(n log n)",
+        "O(n^2)",
+        "O(1)"
+      ],
+      "answer": 2,
+      "explanation": "Each point’s shift requires summing contributions from all n points, leading to O(n^2) work per iteration."
+    },
+    {
+      "q": "Which of the following is NOT an advantage of Mean Shift?",
+      "options": [
+        "No need to specify cluster count",
+        "Handles arbitrary cluster shapes",
+        "Fast for millions of points",
+        "Robust to outliers"
+      ],
+      "answer": 2,
+      "explanation": "Mean Shift can be computationally expensive for very large datasets, so speed is not an advantage."
+    },
+    {
+      "q": "In practice, how is the bandwidth often chosen?",
+      "options": [
+        "Manually set to 1",
+        "Using cross-validation on a grid",
+        "Estimating via the ‘quantile’ method on pairwise distances",
+        "Fixed to the data’s standard deviation"
+      ],
+      "answer": 1,
+      "explanation": "Libraries like scikit-learn provide estimate_bandwidth, which selects h based on a quantile of the distances between points."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "mean_shift",
+  "visualizer": null
+}

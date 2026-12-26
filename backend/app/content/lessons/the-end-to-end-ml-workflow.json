@@ -1,0 +1,150 @@
+{
+  "summary": "The end-to-end ML workflow guides you from a raw data problem to a deployed model that makes predictions in production.",
+  "why": "A systematic workflow ensures reproducibility, reduces hidden bugs, and lets teams collaborate efficiently, which is essential for delivering reliable AI solutions.",
+  "intuition": "Think of baking a cake: you gather ingredients (data), follow a recipe (pipeline), bake (train), taste and adjust (evaluate), then serve it to guests (deploy). Each step must be done in order for a tasty result.",
+  "math": [
+    {
+      "title": "Mean Squared Error",
+      "latex": "\\text{MSE}=\\frac{1}{n}\\sum_{i=1}^{n}(y_i-\\hat{y}_i)^2",
+      "explanation": "Measures average squared difference between true labels and predictions; used to evaluate regression models."
+    },
+    {
+      "title": "Cross-entropy loss",
+      "latex": "\\ell = -\\frac{1}{n}\\sum_{i=1}^{n}\\sum_{c=1}^{C} y_{i,c}\\log(\\hat{p}_{i,c})",
+      "explanation": "Common loss for classification; compares true one-hot vectors with predicted probabilities."
+    }
+  ],
+  "steps": [
+    "Define the business problem and translate it into a predictive task.",
+    "Collect, clean, and explore the raw data.",
+    "Engineer features and split data into training, validation, and test sets.",
+    "Select a model, train it on the training set, and tune hyper-parameters using the validation set.",
+    "Evaluate final performance on the test set and perform error analysis.",
+    "Package the model, create an inference pipeline, and deploy to a production environment.",
+    "Monitor predictions in production and retrain when data drift occurs."
+  ],
+  "assumptions": [
+    "Data is representative of the future environment.",
+    "Features are sufficiently informative for the target.",
+    "The chosen model can capture the underlying patterns.",
+    "Training and inference resources are available."
+  ],
+  "advantages": [
+    "Provides a clear, repeatable process.",
+    "Facilitates collaboration across roles.",
+    "Makes debugging and improvement systematic.",
+    "Enables scaling from prototype to production."
+  ],
+  "limitations": [
+    "May be overly linear for highly iterative research.",
+    "Requires substantial engineering effort for deployment.",
+    "Performance depends on data quality, not just workflow.",
+    "Complex pipelines can become hard to maintain."
+  ],
+  "use_cases": [
+    "Predicting customer churn for a subscription service.",
+    "Detecting fraudulent transactions in real time.",
+    "Forecasting demand for inventory management.",
+    "Classifying images for quality control on a factory line."
+  ],
+  "mistakes": [
+    "Skipping data cleaning and ending up with biased models.",
+    "Using the test set for hyper-parameter tuning.",
+    "Deploying without monitoring for data drift.",
+    "Hard-coding paths or parameters, reducing reproducibility."
+  ],
+  "example": "Suppose you have 5 house price records: \\{(size\\,=\\,50, price\\,=\\,200), (60,210), (70,230), (80,250), (90,270)\\}. Using simple linear regression, the fitted line is price = 150 + 1.5*size. For a new house of size 75, the predicted price is 150+1.5*75 = 262.5 thousand dollars.",
+  "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nX = np.array([[50],[60],[70],[80],[90]])\ny = np.array([200,210,230,250,270])\nmodel = LinearRegression().fit(X, y)\nprint('coef:', model.coef_[0], 'intercept:', model.intercept_)\nprint('prediction for size 75:', model.predict([[75]])[0])",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the purpose of a validation set?",
+      "a": "To tune hyper-parameters and assess model performance without leaking information from the test set."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we split data into train/validation/test?",
+      "a": "Training fits the model, validation guides model selection, and test provides an unbiased final performance estimate."
+    },
+    {
+      "level": "intermediate",
+      "q": "How would you handle categorical variables in an end-to-end pipeline?",
+      "a": "Encode them using techniques like one-hot or target encoding within a preprocessing step that is fitted on the training data and applied consistently to validation and test data."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is data drift and how do you detect it after deployment?",
+      "a": "Data drift is a change in the input data distribution; it can be detected by monitoring feature statistics or model confidence over time and comparing them to baseline values."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how you would set up continuous training (online learning) in the workflow.",
+      "a": "Implement a monitoring system that flags drift, then automatically retrain the model on recent labeled data, validate, and replace the production model using canary or blue-green deployment."
+    },
+    {
+      "level": "advanced",
+      "q": "What are the trade-offs between batch and real-time inference pipelines?",
+      "a": "Batch inference can process large volumes cheaply but adds latency; real-time inference offers low latency for immediate decisions but requires higher-availability infrastructure and careful scaling."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which step comes directly after feature engineering?",
+      "options": [
+        "Model selection",
+        "Data collection",
+        "Model deployment",
+        "Error analysis"
+      ],
+      "answer": 0,
+      "explanation": "After features are ready, you choose and train a model."
+    },
+    {
+      "q": "What is the main risk of using the test set for hyper-parameter tuning?",
+      "options": [
+        "Overfitting to training data",
+        "Data leakage leading to optimistic performance estimates",
+        "Increasing training time",
+        "Reducing model complexity"
+      ],
+      "answer": 1,
+      "explanation": "Using the test set for tuning leaks information and inflates reported performance."
+    },
+    {
+      "q": "Which metric is appropriate for a binary classification problem?",
+      "options": [
+        "Mean Absolute Error",
+        "R² score",
+        "Cross-entropy loss",
+        "Silhouette score"
+      ],
+      "answer": 2,
+      "explanation": "Cross-entropy loss measures the error of predicted probabilities for classification."
+    },
+    {
+      "q": "In a production pipeline, what is a common method to ensure a new model does not degrade performance?",
+      "options": [
+        "A/B testing (canary deployment)",
+        "Randomly replacing the old model",
+        "Increasing batch size",
+        "Removing monitoring"
+      ],
+      "answer": 0,
+      "explanation": "Canary deployment runs the new model on a small traffic slice to compare performance before full rollout."
+    },
+    {
+      "q": "Which of the following is NOT a typical sign of data drift?",
+      "options": [
+        "Shift in feature mean values",
+        "Sudden drop in model accuracy",
+        "Change in model architecture",
+        "Increase in prediction confidence variance"
+      ],
+      "answer": 2,
+      "explanation": "Changing the model architecture is a design decision, not a symptom of drift in incoming data."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

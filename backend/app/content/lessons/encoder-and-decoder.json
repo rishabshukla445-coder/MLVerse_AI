@@ -1,0 +1,155 @@
+{
+  "summary": "The encoder–decoder architecture processes input sequences into rich representations and then generates output sequences, forming the backbone of modern Transformer models.",
+  "why": "It enables flexible handling of variable-length inputs and outputs, supports parallel computation, and underpins state-of-the-art performance in machine translation, summarization, and many other sequence-to-sequence tasks.",
+  "intuition": "Think of the encoder as a skilled translator who reads a whole paragraph and writes down concise notes (the hidden states). The decoder then uses those notes to compose a new paragraph in another language, choosing words step-by-step while constantly referring back to the notes.",
+  "math": [
+    {
+      "title": "Self-attention",
+      "latex": "\\text{Attention}(Q,K,V)=\\text{softmax}\\left(\\frac{QK^{T}}{\\sqrt{d_{k}}}\\right)V",
+      "explanation": "Queries, keys and values are linear projections of the same input; the scaled dot-product yields attention weights that mix values."
+    },
+    {
+      "title": "Multi-head attention",
+      "latex": "\\text{MHAtt}(X)=\\text{Concat}(\\text{head}_1,\\dots,\\text{head}_h)W^{O},\\quad \\text{head}_i=\\text{Attention}(XW_i^{Q},XW_i^{K},XW_i^{V})",
+      "explanation": "Multiple attention heads capture information from different representation subspaces."
+    },
+    {
+      "title": "Position-wise feed-forward",
+      "latex": "\\text{FFN}(x)=\\max(0,xW_1+b_1)W_2+b_2",
+      "explanation": "A two-layer MLP applied independently to each position adds non-linearity."
+    },
+    {
+      "title": "Layer normalization",
+      "latex": "\\text{LN}(x)=\\gamma\\frac{x-\\mu}{\\sigma}+\\beta",
+      "explanation": "Stabilizes training by normalizing across features for each token."
+    }
+  ],
+  "steps": [
+    "1. Embed input tokens and add sinusoidal or learned positional encodings.",
+    "2. Pass the embeddings through N identical encoder layers, each containing multi-head self-attention followed by a feed-forward network, with residual connections and layer-norm.",
+    "3. The final encoder outputs serve as keys and values for the decoder’s cross-attention.",
+    "4. In the decoder, each layer first applies masked self-attention (preventing attention to future tokens), then cross-attention to the encoder outputs, and finally a feed-forward network, again with residuals and layer-norm.",
+    "5. After the last decoder layer, project the hidden states to vocabulary logits and apply softmax to obtain probability distribution for the next token.",
+    "6. During training, use teacher forcing: feed the ground-truth previous token to the decoder; during inference, feed the token sampled from the previous step.",
+    "7. Repeat step 5-6 until an end-of-sequence token is generated."
+  ],
+  "assumptions": [
+    "Input and output sequences are tokenized into discrete symbols.",
+    "Positional information is required because attention is order-agnostic.",
+    "The model capacity (layers, heads) is sufficient for the task."
+  ],
+  "advantages": [
+    "Parallelizable across sequence length unlike RNNs.",
+    "Handles long-range dependencies via attention.",
+    "Modular: encoder and decoder can be reused or stacked."
+  ],
+  "limitations": [
+    "Quadratic memory/computation cost with sequence length due to attention matrix.",
+    "Requires large amounts of data and compute to train well.",
+    "Fixed maximum sequence length unless specialized variants are used."
+  ],
+  "use_cases": [
+    "Neural machine translation",
+    "Text summarization",
+    "Code generation from natural language prompts"
+  ],
+  "mistakes": [
+    "Omitting the mask in decoder self-attention, causing information leakage.",
+    "Using the same linear projections for Q, K, V across heads (reduces expressiveness).",
+    "Skipping residual connections, leading to training instability."
+  ],
+  "example": "Consider a toy vocabulary of 4 tokens: {A,B,C,D}. Embed each token as a 2-dim vector: A=[1,0], B=[0,1], C=[1,1], D=[0,0]. Let a single-head attention with d_k=2. For input sequence \"A B C\", Q=K=V are the embeddings stacked as matrix X=[[1,0],[0,1],[1,1]]. Compute scores = QK^T / sqrt(2):\n[[1,0,1],[0,1,1],[1,1,2]]/1.414 ≈ [[0.71,0,0.71],[0,0.71,0.71],[0.71,0.71,1.41]]. Apply softmax row-wise → attention weights ≈ [[0.42,0.16,0.42],[0.16,0.42,0.42],[0.21,0.21,0.58]]. Multiply by V gives new representations ≈ [[0.42,0.58],[0.58,0.42],[0.79,0.79]]. These become the encoder outputs, which the decoder would attend to when generating the target sequence.",
+  "code": "import torch\nimport torch.nn as nn\n\nclass TinyTransformer(nn.Module):\n    def __init__(self, vocab_size=4, d_model=2, nhead=1):\n        super().__init__()\n        self.embed = nn.Embedding(vocab_size, d_model)\n        self.pos = nn.Parameter(torch.arange(0,10).unsqueeze(1).float())  # simple learnable pos\n        encoder_layer = nn.TransformerEncoderLayer(d_model, nhead, dim_feedforward=4)\n        self.encoder = nn.TransformerEncoder(encoder_layer, num_layers=1)\n        decoder_layer = nn.TransformerDecoderLayer(d_model, nhead, dim_feedforward=4)\n        self.decoder = nn.TransformerDecoder(decoder_layer, num_layers=1)\n        self.fc_out = nn.Linear(d_model, vocab_size)\n    def forward(self, src, tgt):\n        src_emb = self.embed(src) + self.pos[:src.size(0)]\n        tgt_emb = self.embed(tgt) + self.pos[:tgt.size(0)]\n        memory = self.encoder(src_emb)\n        out = self.decoder(tgt_emb, memory)\n        return self.fc_out(out)\n\n# toy run\nsrc = torch.tensor([0,1,2])  # A B C\ntgt = torch.tensor([0,1])    # start tokens\nmodel = TinyTransformer()\nlogits = model(src, tgt)\nprint(logits.shape)  # (tgt_len, batch, vocab)\"",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What are the two main components of a Transformer architecture?",
+      "a": "An encoder stack and a decoder stack."
+    },
+    {
+      "level": "beginner",
+      "q": "Why does the decoder use a mask during self-attention?",
+      "a": "To prevent each position from attending to future tokens, preserving causality."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does multi-head attention increase model capacity compared to single-head?",
+      "a": "Each head learns independent linear projections, allowing the model to attend to different representation subspaces simultaneously."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the purpose of residual connections around each sub-layer?",
+      "a": "They help gradients flow and allow the sub-layer to learn a residual function, improving training stability."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the computational complexity of self-attention with respect to sequence length L and model dimension d.",
+      "a": "It is O(L^2·d) because the attention matrix is L×L and each entry requires a dot product of dimension d."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you modify the vanilla Transformer to handle sequences longer than the original maximum length?",
+      "a": "Use efficient attention variants (e.g., sparse, linear-complexity attention) or extend positional encodings with learned extrapolation."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which sub-layer in the encoder processes information from all positions simultaneously?",
+      "options": [
+        "Feed-forward network",
+        "Multi-head self-attention",
+        "Positional encoding",
+        "Layer normalization"
+      ],
+      "answer": 1,
+      "explanation": "Self-attention allows each token to attend to every other token in the same layer."
+    },
+    {
+      "q": "What does the mask in decoder self-attention prevent?",
+      "options": [
+        "Division by zero",
+        "Attending to past tokens",
+        "Attending to future tokens",
+        "Gradient explosion"
+      ],
+      "answer": 2,
+      "explanation": "The mask blocks connections to tokens that come later in the sequence, ensuring autoregressive generation."
+    },
+    {
+      "q": "In multi-head attention, what is shared across heads?",
+      "options": [
+        "Query, key, value projection matrices",
+        "Output projection matrix W^O",
+        "Positional encodings",
+        "Dropout rate"
+      ],
+      "answer": 1,
+      "explanation": "Each head has its own Q, K, V projections, but they all share the final linear projection W^O that combines the concatenated heads."
+    },
+    {
+      "q": "What is the main advantage of using layer normalization after each sub-layer?",
+      "options": [
+        "Reduces model size",
+        "Ensures outputs are binary",
+        "Stabilizes training by normalizing activations",
+        "Enables variable-length inputs"
+      ],
+      "answer": 2,
+      "explanation": "Layer norm normalizes across features, making training more stable and allowing higher learning rates."
+    },
+    {
+      "q": "Which of the following is a limitation of the standard Transformer?",
+      "options": [
+        "Parallelizable computation",
+        "Quadratic attention cost",
+        "Ability to handle variable-length inputs",
+        "Use of residual connections"
+      ],
+      "answer": 1,
+      "explanation": "The attention matrix scales quadratically with sequence length, leading to high memory and compute usage for long sequences."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

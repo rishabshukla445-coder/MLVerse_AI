@@ -1,0 +1,146 @@
+{
+  "summary": "Hyperparameter tuning is the process of systematically searching for the optimal set of hyperparameters that maximize a model's performance on unseen data.",
+  "why": "Choosing appropriate hyperparameters can dramatically improve predictive accuracy, reduce overfitting, and ensure efficient resource usage, making it a critical step before deploying any machine-learning model.",
+  "intuition": "Think of baking a cake: the recipe (model architecture) is fixed, but the oven temperature, baking time, and ingredient proportions (hyperparameters) determine whether the cake turns out fluffy or burnt. Adjusting these knobs yields the best result.",
+  "math": [
+    {
+      "title": "Grid Search Objective",
+      "latex": "\\hat{\\lambda}=\\arg\\min_{\\lambda\\in\\Lambda}\\;\\mathcal{L}_{\\text{val}}(\\theta^*(\\lambda),\\lambda)",
+      "explanation": "We seek the hyperparameter vector \\lambda that minimizes validation loss \\mathcal{L}_{val} after training model parameters \\theta^* given \\lambda."
+    },
+    {
+      "title": "Random Search Expected Improvement",
+      "latex": "EI(\\lambda)=\\mathbb{E}[\\max(0, f_{best}-f(\\lambda))]",
+      "explanation": "In Bayesian optimization, the acquisition function EI quantifies the expected gain of evaluating hyperparameter \\lambda over the current best loss f_{best}."
+    }
+  ],
+  "steps": [
+    "Define the hyperparameter space (ranges or discrete sets).",
+    "Select a search strategy (grid, random, Bayesian, Hyperband, etc.).",
+    "Split data into training and validation (or use cross-validation).",
+    "For each candidate hyperparameter set, train the model on training folds and evaluate on validation folds.",
+    "Record performance metrics and update the search strategy if adaptive (e.g., Bayesian).",
+    "Select the hyperparameter set with the best validation score.",
+    "Retrain the final model on the full training data using the chosen hyperparameters.",
+    "Optionally test on a held-out test set to report final performance."
+  ],
+  "assumptions": [
+    "Validation performance approximates test performance",
+    "Hyperparameter effects are smooth enough for the chosen search method",
+    "Sufficient computational budget is available"
+  ],
+  "advantages": [
+    "Can substantially boost model accuracy",
+    "Provides insight into hyperparameter sensitivity",
+    "Automates what would be tedious manual trial-and-error"
+  ],
+  "limitations": [
+    "Computationally expensive for large models",
+    "Risk of overfitting to validation set",
+    "Search space may be poorly defined"
+  ],
+  "use_cases": [
+    "Tuning learning rate and regularization for deep neural nets",
+    "Choosing number of trees and depth for gradient boosting",
+    "Selecting kernel and C parameter for SVMs"
+  ],
+  "mistakes": [
+    "Using the test set during hyperparameter search",
+    "Searching over too many hyperparameters simultaneously",
+    "Neglecting to randomize data splits leading to biased estimates"
+  ],
+  "example": "Suppose we train a ridge regression model. The only hyperparameter is \\alpha (regularization strength). We try \\alpha\\in\\{0.1,1,10\\}. Using 5-fold CV we obtain average validation MSE: 0.85 for 0.1, 0.78 for 1, and 0.82 for 10. The best \\alpha is 1, so we retrain on the full training set with \\alpha=1 and achieve test MSE=0.80.",
+  "code": "import numpy as np\nfrom sklearn.linear_model import Ridge\nfrom sklearn.model_selection import GridSearchCV\nX=np.random.randn(100,5)\ny=X.dot(np.array([1.5,-2.,0.,0.5,3.]))+np.random.randn(100)*0.5\nparam_grid={'alpha':[0.1,1,10]}\ngrid=GridSearchCV(Ridge(),param_grid,cv=5,scoring='neg_mean_squared_error')\ngrid.fit(X,y)\nprint('Best alpha:',grid.best_params_['alpha'])\nprint('Best CV MSE:',-grid.best_score_)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is a hyperparameter?",
+      "a": "A setting that controls the learning process but is not learned from the data, such as learning rate or tree depth."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we need a validation set for hyperparameter tuning?",
+      "a": "To estimate how a hyperparameter choice will perform on unseen data without contaminating the test set."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the difference between grid search and random search.",
+      "a": "Grid search exhaustively evaluates all combinations on a predefined grid; random search samples a fixed number of points uniformly from the search space, often finding good solutions faster."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is Bayesian optimization in hyperparameter tuning?",
+      "a": "An approach that builds a probabilistic surrogate model of the objective function and selects new hyperparameters by optimizing an acquisition function like Expected Improvement."
+    },
+    {
+      "level": "advanced",
+      "q": "How does Hyperband combine random search with early stopping?",
+      "a": "Hyperband allocates resources to many random configurations, periodically discarding the worst performers and reallocating their budget to promising ones, achieving efficient exploration."
+    },
+    {
+      "level": "advanced",
+      "q": "When can hyperparameter tuning lead to overfitting, and how can it be mitigated?",
+      "a": "If the validation set is repeatedly used to select hyperparameters, the model may overfit to it; using nested cross-validation or a separate hold-out set mitigates this."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which search method is most efficient when the hyperparameter space is high-dimensional and the evaluation is expensive?",
+      "options": [
+        "Grid Search",
+        "Random Search",
+        "Exhaustive Enumeration",
+        "Manual Tuning"
+      ],
+      "answer": 1,
+      "explanation": "Random search samples points without evaluating every combination, scaling better with dimensionality."
+    },
+    {
+      "q": "In nested cross-validation, the inner loop is used for:",
+      "options": [
+        "Estimating final test performance",
+        "Hyperparameter tuning",
+        "Feature selection",
+        "Data cleaning"
+      ],
+      "answer": 1,
+      "explanation": "The inner loop searches hyperparameters, while the outer loop provides an unbiased estimate of generalization."
+    },
+    {
+      "q": "Which of the following is NOT a typical hyperparameter of a decision-tree model?",
+      "options": [
+        "Maximum depth",
+        "Minimum samples split",
+        "Learning rate",
+        "Criterion"
+      ],
+      "answer": 2,
+      "explanation": "Learning rate applies to ensemble methods like gradient boosting, not to a single decision tree."
+    },
+    {
+      "q": "What does the acquisition function in Bayesian optimization represent?",
+      "options": [
+        "The true validation loss",
+        "A surrogate model’s prediction of loss",
+        "A heuristic for selecting the next hyperparameter to evaluate",
+        "The gradient of the loss"
+      ],
+      "answer": 2,
+      "explanation": "The acquisition function balances exploration and exploitation to choose the next point to sample."
+    },
+    {
+      "q": "Which technique helps prevent overfitting to the validation set during hyperparameter tuning?",
+      "options": [
+        "Increasing the number of hyperparameters",
+        "Using the same validation set for many trials",
+        "Nested cross-validation",
+        "Reducing training data size"
+      ],
+      "answer": 2,
+      "explanation": "Nested cross-validation separates hyperparameter selection from performance estimation, reducing overfitting to the validation set."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

@@ -1,0 +1,151 @@
+{
+  "summary": "Fine-tuning adapts a large pre-trained generative model to a specific downstream task or domain by continuing training on a smaller, task-specific dataset.",
+  "why": "It leverages the broad knowledge encoded in massive models while efficiently specializing them, reducing data, compute, and time requirements compared to training from scratch, and enabling safer, more controllable outputs for real-world applications.",
+  "intuition": "Think of a chef who has mastered many cuisines (the base model). To perfect a new regional dish, the chef follows a few targeted recipes (fine-tuning data) rather than relearning cooking fundamentals from zero.",
+  "math": [
+    {
+      "title": "Cross-entropy loss",
+      "latex": "\\mathcal{L}= -\\sum_{i} y_i \\log \\hat{y}_i",
+      "explanation": "Measures the discrepancy between the true token distribution y and the model's predicted distribution \\hat{y}; minimized during fine-tuning."
+    },
+    {
+      "title": "Parameter update (SGD)",
+      "latex": "\\theta_{t+1}=\\theta_t-\\eta \\nabla_\\theta \\mathcal{L}",
+      "explanation": "Standard gradient descent step with learning rate \\eta updating model parameters \\theta."
+    },
+    {
+      "title": "KL-regularization (optional)",
+      "latex": "\\mathcal{L}_{total}=\\mathcal{L}_{CE}+\\lambda \\, D_{KL}(p_{\\theta}\\|p_{\\text{base}})",
+      "explanation": "Adds a penalty to keep fine-tuned parameters close to the original distribution, helping prevent catastrophic forgetting."
+    }
+  ],
+  "steps": [
+    "Collect a high-quality, task-specific dataset (e.g., prompt-completion pairs).",
+    "Preprocess and tokenize the data using the same tokenizer as the base model.",
+    "Load the pre-trained model and freeze or unfreeze layers according to the chosen strategy (full, LoRA, adapters, etc.).",
+    "Define a loss function (typically cross-entropy) and an optimizer with a modest learning rate.",
+    "Train for a few epochs, monitoring validation loss and task-specific metrics.",
+    "Optionally apply early stopping or KL-regularization to avoid over-fitting.",
+    "Evaluate on held-out data and perform safety checks (toxicity, bias).",
+    "Deploy the fine-tuned model and monitor real-world performance."
+  ],
+  "assumptions": [
+    "Base model captures general language knowledge",
+    "Task data is representative of deployment distribution",
+    "Learning rate is low enough to preserve useful weights"
+  ],
+  "advantages": [
+    "Fast adaptation with limited data",
+    "Retains broad knowledge of the base model",
+    "Often yields state-of-the-art performance on niche tasks"
+  ],
+  "limitations": [
+    "Risk of catastrophic forgetting if not regularized",
+    "Sensitive to data quality and distribution shift",
+    "Compute still needed for large models"
+  ],
+  "use_cases": [
+    "Domain-specific chatbots (medical, legal)",
+    "Creative writing with a particular style",
+    "Generating code snippets for a specific API"
+  ],
+  "mistakes": [
+    "Using a learning rate that’s too high, causing divergence",
+    "Fine-tuning on noisy or biased data without filtering",
+    "Neglecting safety evaluation after fine-tuning"
+  ],
+  "example": "Suppose a base GPT-2 model has vocab size 50 000. We collect 1 000 prompt-completion pairs for a legal-advice bot. Using a batch size of 10 and learning rate 5e-5, after one epoch the average cross-entropy loss drops from 2.3 to 1.8, corresponding to a perplexity reduction from ~10 to ~6, indicating the model now predicts legal continuations more confidently.",
+  "code": "import torch\nfrom transformers import GPT2Tokenizer, GPT2LMHeadModel, Trainer, TrainingArguments\n\n# 1. Load tokenizer and model\ntokenizer = GPT2Tokenizer.from_pretrained('gpt2')\nmodel = GPT2LMHeadModel.from_pretrained('gpt2')\n\n# 2. Dummy dataset (list of strings)\ntrain_texts = [\"Q: What is a contract?\\nA:\", \"Q: Define consideration.\\nA:\"]\n\ndef tokenize(batch):\n    return tokenizer(batch['text'], truncation=True, padding='max_length', max_length=64)\n\ntrain_dataset = [{'text': t} for t in train_texts]\ntrain_enc = tokenizer([d['text'] for d in train_dataset], return_tensors='pt', padding=True, truncation=True, max_length=64)\ntrain_enc['labels'] = train_enc['input_ids'].clone()\n\n# 3. Training arguments\nargs = TrainingArguments(\n    output_dir='./fine_tuned',\n    per_device_train_batch_size=2,\n    num_train_epochs=3,\n    learning_rate=5e-5,\n    weight_decay=0.01,\n    logging_steps=10,\n    report_to=[],\n)\n\ntrainer = Trainer(model=model, args=args, train_dataset=train_enc)\ntrainer.train()\n",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is fine-tuning in the context of generative AI?",
+      "a": "Continuing the training of a pre-trained model on a smaller, task-specific dataset to adapt its behavior."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we usually use a lower learning rate when fine-tuning?",
+      "a": "A lower rate prevents large updates that could erase the knowledge already learned by the base model."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is catastrophic forgetting and how can it be mitigated during fine-tuning?",
+      "a": "It is the loss of previously learned capabilities; mitigation techniques include using a small learning rate, early stopping, or KL-regularization toward the base model."
+    },
+    {
+      "level": "intermediate",
+      "q": "Name two parameter-efficient fine-tuning methods and a key benefit of each.",
+      "a": "LoRA (adds low-rank adapters, reducing trainable parameters) and prefix-tuning (optimizes a small set of virtual tokens), both allowing fast adaptation with minimal memory."
+    },
+    {
+      "level": "advanced",
+      "q": "How does KL-regularization help maintain the original model distribution?",
+      "a": "It adds a term \\lambda D_{KL}(p_{\\theta}\\|p_{\\text{base}}) to the loss, penalizing divergence from the base model’s output distribution, thus preserving prior knowledge."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the trade-off between full-model fine-tuning and adapter-based methods in terms of compute and performance.",
+      "a": "Full fine-tuning updates all weights, often yielding the highest performance but requiring more GPU memory and time; adapters modify only small added modules, saving compute and enabling multi-task switching, though they may achieve slightly lower peak accuracy."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which loss function is most commonly used for language model fine-tuning?",
+      "options": [
+        "Mean squared error",
+        "Cross-entropy",
+        "Hinge loss",
+        "KL divergence"
+      ],
+      "answer": 1,
+      "explanation": "Cross-entropy directly measures the difference between the true token distribution and the model's predicted distribution."
+    },
+    {
+      "q": "What is a primary reason to freeze early layers during fine-tuning?",
+      "options": [
+        "To increase model size",
+        "To preserve low-level linguistic features",
+        "To speed up tokenization",
+        "To reduce vocabulary size"
+      ],
+      "answer": 1,
+      "explanation": "Early layers capture generic syntax and token embeddings; freezing them keeps these useful representations intact."
+    },
+    {
+      "q": "Which technique adds a small set of trainable vectors prepended to the input sequence?",
+      "options": [
+        "LoRA",
+        "Adapter tuning",
+        "Prefix-tuning",
+        "Distillation"
+      ],
+      "answer": 2,
+      "explanation": "Prefix-tuning learns virtual token embeddings that are concatenated to the input, leaving the base model unchanged."
+    },
+    {
+      "q": "When might you apply early stopping during fine-tuning?",
+      "options": [
+        "When validation loss stops improving",
+        "When training loss reaches zero",
+        "When GPU memory is full",
+        "When the learning rate is high"
+      ],
+      "answer": 0,
+      "explanation": "Early stopping halts training once validation performance ceases to improve, preventing over-fitting."
+    },
+    {
+      "q": "What does a lower perplexity indicate about a fine-tuned model?",
+      "options": [
+        "Higher computational cost",
+        "Worse predictive ability",
+        "Better predictive ability",
+        "More parameters"
+      ],
+      "answer": 2,
+      "explanation": "Perplexity is the exponentiated cross-entropy; lower values mean the model assigns higher probability to the correct tokens."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

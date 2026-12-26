@@ -1,0 +1,151 @@
+{
+  "summary": "Embeddings map discrete data like words or items into continuous vector spaces, enabling similarity search and downstream generative models.",
+  "why": "They capture semantic relationships in a numeric form that machines can process, making it possible to retrieve relevant information, perform clustering, and condition generative AI on context.",
+  "intuition": "Think of a library where each book is placed on a shelf according to its topic; books about similar subjects sit close together. Embeddings do the same for data, arranging items in a high-dimensional space so that similar items are neighbors.",
+  "math": [
+    {
+      "title": "Dot-product similarity",
+      "latex": "\\text{sim}(\\mathbf{u},\\mathbf{v}) = \\mathbf{u}^{\\top}\\mathbf{v}",
+      "explanation": "Measures alignment of two embeddings; larger values indicate greater similarity."
+    },
+    {
+      "title": "Cosine similarity",
+      "latex": "\\text{cos}(\\mathbf{u},\\mathbf{v}) = \\frac{\\mathbf{u}^{\\top}\\mathbf{v}}{\\|\\mathbf{u}\\|\\,\\|\\mathbf{v}\\|}",
+      "explanation": "Normalizes dot product to account for vector length, yielding a value between -1 and 1."
+    },
+    {
+      "title": "Embedding projection (linear layer)",
+      "latex": "\\mathbf{z}=\\mathbf{W}\\mathbf{x}+\\mathbf{b}",
+      "explanation": "Maps a one-hot input \\mathbf{x} to a dense vector \\mathbf{z} via learned weight matrix \\mathbf{W} and bias \\mathbf{b}."
+    }
+  ],
+  "steps": [
+    "Tokenize the raw input (e.g., words, sentences, or images).",
+    "Map each token to its initial representation (one-hot or raw pixels).",
+    "Pass the representation through an embedding model (e.g., a transformer encoder) to obtain dense vectors.",
+    "Optionally normalize vectors (e.g., L2-norm) for cosine similarity.",
+    "Store vectors in a vector database or index for fast nearest-neighbor search.",
+    "When a query arrives, embed it using the same model.",
+    "Retrieve top-k nearest vectors using dot-product or cosine similarity.",
+    "Use retrieved embeddings as context for downstream generative models."
+  ],
+  "assumptions": [
+    "Training data covers the domain of interest",
+    "Embedding dimension is sufficient to capture nuances",
+    "Similarity metric aligns with the task"
+  ],
+  "advantages": [
+    "Enables semantic search beyond keyword matching",
+    "Compact representation reduces storage",
+    "Transferable across many downstream tasks"
+  ],
+  "limitations": [
+    "May encode biases present in training data",
+    "High-dimensional search can be computationally expensive",
+    "Interpretability of individual dimensions is limited"
+  ],
+  "use_cases": [
+    "Document retrieval for RAG pipelines",
+    "Recommendation systems based on item similarity",
+    "Clustering of user queries for intent detection"
+  ],
+  "mistakes": [
+    "Using raw embeddings without normalization for cosine similarity",
+    "Choosing an embedding size that is too small for complex semantics",
+    "Neglecting to update embeddings when the underlying data distribution shifts"
+  ],
+  "example": "Suppose we have three words with 2-dimensional embeddings: cat → [0.9,0.1], dog → [0.85,0.15], car → [0.1,0.9]. Cosine similarity between cat and dog: (0.9*0.85+0.1*0.15)/(√(0.9²+0.1²)·√(0.85²+0.15²))≈0.998, indicating they are very similar. Cosine similarity between cat and car ≈0.124, showing they are unrelated.",
+  "code": "import numpy as np\nfrom sklearn.metrics.pairwise import cosine_similarity\n# Example embeddings\nemb = np.array([[0.9,0.1],[0.85,0.15],[0.1,0.9]])\n# Compute pairwise cosine similarity\nsim = cosine_similarity(emb)\nprint(sim)\n# Retrieve most similar to first vector (cat)\nmost_similar_idx = np.argsort(-sim[0])[1]  # skip self\nprint('Most similar to cat:', most_similar_idx)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is an embedding in NLP?",
+      "a": "A dense numeric vector that represents a word or token in a continuous space."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we normalize embeddings before computing cosine similarity?",
+      "a": "Normalization removes the effect of vector length, so similarity reflects only direction (semantic closeness)."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does a transformer encoder produce embeddings?",
+      "a": "It applies self-attention layers to contextualize token representations, outputting a vector for each token."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the role of a vector database in retrieval-augmented generation?",
+      "a": "It stores pre-computed embeddings and provides fast nearest-neighbor search to fetch relevant context for the generator."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the trade-off between embedding dimensionality and retrieval speed.",
+      "a": "Higher dimensions capture more nuance but increase index size and query latency; dimensionality reduction or approximate nearest-neighbor algorithms mitigate this."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you mitigate bias encoded in pretrained embeddings?",
+      "a": "Techniques include debiasing subspace projection, fine-tuning on balanced data, or post-hoc filtering of similarity scores."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which similarity measure is invariant to vector magnitude?",
+      "options": [
+        "Dot product",
+        "Euclidean distance",
+        "Cosine similarity",
+        "Manhattan distance"
+      ],
+      "answer": 2,
+      "explanation": "Cosine similarity divides by the norms, removing magnitude effects."
+    },
+    {
+      "q": "If two embeddings are orthogonal, what is their cosine similarity?",
+      "options": [
+        "0",
+        "1",
+        "-1",
+        "Undefined"
+      ],
+      "answer": 0,
+      "explanation": "Orthogonal vectors have a dot product of 0, so cosine similarity is 0."
+    },
+    {
+      "q": "What is a common technique to speed up nearest-neighbor search in high dimensions?",
+      "options": [
+        "Brute-force scan",
+        "KD-tree",
+        "Approximate nearest neighbor (ANN) indexing",
+        "Linear regression"
+      ],
+      "answer": 2,
+      "explanation": "ANN methods like HNSW or FAISS approximate search much faster than exact brute-force."
+    },
+    {
+      "q": "Which of the following is NOT a typical use case for embeddings?",
+      "options": [
+        "Semantic search",
+        "Image classification",
+        "Clustering user intents",
+        "Generating synthetic text"
+      ],
+      "answer": 1,
+      "explanation": "Image classification usually uses logits from a classifier, not similarity search on embeddings."
+    },
+    {
+      "q": "When fine-tuning an embedding model for a specific domain, you should:",
+      "options": [
+        "Freeze all layers",
+        "Only train the final linear projection",
+        "Update all parameters with domain data",
+        "Discard the pretrained weights"
+      ],
+      "answer": 2,
+      "explanation": "Updating all parameters allows the model to adapt its representations to the new domain."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

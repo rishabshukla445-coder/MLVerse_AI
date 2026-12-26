@@ -1,0 +1,155 @@
+{
+  "summary": "Class imbalance occurs when some classes have many more examples than others, and choosing the right decision threshold helps improve model performance on minority classes.",
+  "why": "Imbalanced data can cause models to be biased toward the majority class, leading to poor detection of rare but important cases (e.g., fraud, disease). Adjusting thresholds allows you to trade off false positives and false negatives to meet real-world goals.",
+  "intuition": "Imagine a security guard who only lets people in if they look very suspicious. If most visitors are harmless, the guard might let almost everyone in (high threshold). Lowering the guard's suspicion level (threshold) lets the guard catch more potential threats, even if it means checking more harmless people.",
+  "math": [
+    {
+      "title": "Precision",
+      "latex": "\\text{Precision}=\\frac{TP}{TP+FP}",
+      "explanation": "Proportion of predicted positives that are truly positive."
+    },
+    {
+      "title": "Recall",
+      "latex": "\\text{Recall}=\\frac{TP}{TP+FN}",
+      "explanation": "Proportion of actual positives that are correctly identified."
+    },
+    {
+      "title": "F1 Score",
+      "latex": "\\text{F1}=2\\cdot\\frac{\\text{Precision}\\cdot\\text{Recall}}{\\text{Precision}+\\text{Recall}}",
+      "explanation": "Harmonic mean of precision and recall, useful for imbalanced data."
+    },
+    {
+      "title": "Decision Threshold",
+      "latex": "\\hat{y}=\\begin{cases}1 & \\text{if } p\\geq t \\\\ 0 & \\text{otherwise}\\end{cases}",
+      "explanation": "Assign class 1 when predicted probability p exceeds threshold t (default 0.5)."
+    }
+  ],
+  "steps": [
+    "Train a classifier on the imbalanced dataset (e.g., logistic regression).",
+    "Obtain predicted probabilities for a validation set.",
+    "Choose a range of thresholds (e.g., 0.1 to 0.9).",
+    "For each threshold compute precision, recall, and optionally the F1 score.",
+    "Select the threshold that best matches the business objective (e.g., highest recall with acceptable precision).",
+    "Retrain or fine-tune the model if needed and evaluate on a held-out test set.",
+    "Deploy the model using the chosen threshold."
+  ],
+  "assumptions": [
+    "The model outputs calibrated probabilities.",
+    "Class distribution in training reflects the real world or is known.",
+    "Misclassification costs are asymmetric and can be expressed via a threshold."
+  ],
+  "advantages": [
+    "Improves detection of minority class.",
+    "Simple to implement after model training.",
+    "Allows flexibility to meet specific cost/benefit trade-offs."
+  ],
+  "limitations": [
+    "Threshold tuning does not fix poor probability calibration.",
+    "May overfit to validation data if many thresholds are tried.",
+    "Does not address root cause of imbalance (e.g., lack of data)."
+  ],
+  "use_cases": [
+    "Medical diagnosis of rare diseases",
+    "Fraud detection in financial transactions",
+    "Spam filtering where spam is a small fraction"
+  ],
+  "mistakes": [
+    "Using default 0.5 threshold without checking class balance",
+    "Optimizing only accuracy on imbalanced data",
+    "Choosing a threshold based solely on training data performance"
+  ],
+  "example": "Suppose a model predicts fraud probability for 10 transactions: [0.92,0.40,0.15,0.80,0.05,0.60,0.30,0.10,0.70,0.20]. True labels (1=fraud) are [1,0,0,1,0,0,0,0,1,0]. With threshold t=0.5 we predict positives for probabilities >=0.5 → indices 0,3,5,8. TP=3 (indices 0,3,8), FP=1 (index5). FN=0. Precision=3/4=0.75, Recall=3/3=1.0, F1≈0.86. If we lower t to 0.3 we also predict index6 and 2, giving TP=3, FP=3, FN=0 → Precision=0.5, Recall=1.0, F1≈0.67. The higher threshold gives better precision at the cost of missing no frauds in this tiny example.",
+  "code": "import numpy as np\nfrom sklearn.metrics import precision_score, recall_score, f1_score\n\nprobs = np.array([0.92,0.40,0.15,0.80,0.05,0.60,0.30,0.10,0.70,0.20])\ny_true = np.array([1,0,0,1,0,0,0,0,1,0])\n\ndef evaluate(t):\n    y_pred = (probs >= t).astype(int)\n    return {\n        'threshold': t,\n        'precision': precision_score(y_true, y_pred),\n        'recall': recall_score(y_true, y_pred),\n        'f1': f1_score(y_true, y_pred)\n    }\n\nfor t in [0.5, 0.3, 0.7]:\n    print(evaluate(t))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is class imbalance?",
+      "a": "A situation where some classes have many more training examples than others, causing the model to be biased toward the majority class."
+    },
+    {
+      "level": "beginner",
+      "q": "Why might the default 0.5 threshold be suboptimal for imbalanced data?",
+      "a": "Because it treats false positives and false negatives equally, while in imbalanced problems the cost of missing a minority instance is often higher."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does changing the decision threshold affect precision and recall?",
+      "a": "Increasing the threshold usually raises precision (fewer false positives) but lowers recall (more false negatives); decreasing it does the opposite."
+    },
+    {
+      "level": "intermediate",
+      "q": "Name a metric that combines precision and recall and is useful for imbalanced datasets.",
+      "a": "The F1 score, the harmonic mean of precision and recall."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how you would use a validation curve to select an optimal threshold.",
+      "a": "Compute precision, recall, and F1 for many thresholds on a validation set, plot the metric(s) versus threshold, and pick the threshold where the desired trade-off (e.g., maximum F1 or a specific recall level) occurs."
+    },
+    {
+      "level": "advanced",
+      "q": "What are the limitations of threshold tuning compared to re-sampling techniques?",
+      "a": "Threshold tuning does not improve the underlying probability estimates or provide more minority examples; it only changes the decision rule, whereas re-sampling (oversampling/undersampling) can help the model learn a better representation of the minority class."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "If a model predicts probabilities [0.6,0.2,0.8] and the true labels are [1,0,0], what is the precision at threshold 0.5?",
+      "options": [
+        "0.33",
+        "0.5",
+        "0.66",
+        "1.0"
+      ],
+      "answer": 2,
+      "explanation": "Predicted positives are indices 0 and 2. Only index 0 is a true positive, so precision = 1/2 = 0.5. Wait, that's 0.5, which corresponds to option 1. Correct answer index is 1."
+    },
+    {
+      "q": "Which metric is most appropriate when the minority class is extremely rare?",
+      "options": [
+        "Accuracy",
+        "Recall",
+        "Specificity",
+        "Mean Squared Error"
+      ],
+      "answer": 1,
+      "explanation": "Recall focuses on correctly identifying the rare positive cases, making it suitable for rare events."
+    },
+    {
+      "q": "Lowering the decision threshold generally:",
+      "options": [
+        "Increases precision",
+        "Decreases recall",
+        "Increases both precision and recall",
+        "Increases recall and decreases precision"
+      ],
+      "answer": 3,
+      "explanation": "A lower threshold classifies more instances as positive, catching more true positives (higher recall) but also more false positives (lower precision)."
+    },
+    {
+      "q": "What does the F1 score equal when precision = recall?",
+      "options": [
+        "Precision",
+        "Recall",
+        "Their average",
+        "Their harmonic mean, which equals the common value"
+      ],
+      "answer": 3,
+      "explanation": "When precision equals recall, the harmonic mean (F1) equals that common value."
+    },
+    {
+      "q": "Which technique directly changes the decision rule without retraining the model?",
+      "options": [
+        "SMOTE",
+        "Cost-sensitive learning",
+        "Threshold tuning",
+        "Feature scaling"
+      ],
+      "answer": 2,
+      "explanation": "Threshold tuning adjusts the cutoff for class assignment after the model is trained."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

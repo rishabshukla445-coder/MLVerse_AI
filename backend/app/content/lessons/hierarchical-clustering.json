@@ -1,0 +1,145 @@
+{
+  "summary": "Hierarchical clustering builds a tree of nested clusters, allowing data to be grouped at multiple levels of granularity.",
+  "why": "It reveals multi-scale structure without requiring a preset number of clusters, making it useful for exploratory data analysis and domains where natural hierarchies exist, such as taxonomy or document organization.",
+  "intuition": "Imagine sorting a pile of mixed fruits: first you separate them by type (apples vs. oranges), then within apples you group by size, and so on. Hierarchical clustering repeatedly merges or splits groups to form a similar nested arrangement.",
+  "math": [
+    {
+      "title": "Linkage distance",
+      "latex": "d_{AB}=\\min_{i\\in A,\\,j\\in B}\\|x_i-x_j\\|_2",
+      "explanation": "For single-linkage the distance between two clusters A and B is the smallest Euclidean distance between any pair of points across the clusters."
+    },
+    {
+      "title": "Cophenetic correlation",
+      "latex": "\\rho_c=\\frac{\\sum_{i<j}(d_{ij}-\\bar d)(c_{ij}-\\bar c)}{\\sqrt{\\sum_{i<j}(d_{ij}-\\bar d)^2\\sum_{i<j}(c_{ij}-\\bar c)^2}}",
+      "explanation": "Measures how faithfully the dendrogram preserves the original pairwise distances; higher values indicate a better fit."
+    }
+  ],
+  "steps": [
+    "Compute the pairwise distance matrix for all data points.",
+    "Initialize each point as its own cluster.",
+    "Iteratively merge the two closest clusters according to a chosen linkage criterion (single, complete, average, etc.).",
+    "Update the distance matrix to reflect the new cluster distances.",
+    "Record the merge order and distance to construct a dendrogram.",
+    "Optionally cut the dendrogram at a desired height to obtain a flat clustering.",
+    "(Optional) Evaluate the clustering using silhouette score or cophenetic correlation."
+  ],
+  "assumptions": [
+    "Distances are meaningful in the chosen metric space",
+    "Clusters are hierarchically nested",
+    "No extreme outliers dominate distance calculations"
+  ],
+  "advantages": [
+    "Produces a full hierarchy, no need to pre-specify cluster count",
+    "Visualizable via dendrogram",
+    "Works with arbitrary distance metrics"
+  ],
+  "limitations": [
+    "Computationally O(n^2) memory and O(n^3) time for naive implementations",
+    "Sensitive to noise and outliers",
+    "Result depends heavily on linkage choice"
+  ],
+  "use_cases": [
+    "Gene expression analysis",
+    "Document topic taxonomy",
+    "Customer segmentation with natural sub-groups"
+  ],
+  "mistakes": [
+    "Using Euclidean distance for categorical data without encoding",
+    "Choosing a linkage without checking its effect on shape",
+    "Cutting the dendrogram at an arbitrary height without validation"
+  ],
+  "example": "Consider four 1-D points: 1, 2, 5, 6. Pairwise distances: (1,2)=1, (1,5)=4, (1,6)=5, (2,5)=3, (2,6)=4, (5,6)=1. Using single linkage: merge (1,2) at height 1 → cluster A={1,2}. Merge (5,6) at height 1 → cluster B={5,6}. Next smallest distance between clusters A and B is 3 (between 2 and 5), so merge A and B at height 3. Dendrogram cut at height 2 yields two clusters: {1,2} and {5,6}.",
+  "code": "import numpy as np\nfrom scipy.cluster.hierarchy import linkage, dendrogram\nimport matplotlib.pyplot as plt\nX = np.array([[1],[2],[5],[6]])\nZ = linkage(X, method='single')\n# Plot dendrogram\nplt.figure()\ndendrogram(Z, labels=['1','2','5','6'])\nplt.show()",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main difference between hierarchical and flat clustering?",
+      "a": "Hierarchical clustering produces a tree of nested clusters, while flat clustering assigns each point to a single set of clusters without hierarchy."
+    },
+    {
+      "level": "beginner",
+      "q": "Name two common linkage criteria.",
+      "a": "Single linkage (minimum distance) and complete linkage (maximum distance)."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does the choice of linkage affect the shape of clusters?",
+      "a": "Single linkage can produce elongated, chaining clusters; complete linkage tends to create compact, spherical clusters; average linkage balances both."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is a dendrogram and how do you decide where to cut it?",
+      "a": "A dendrogram visualizes the merge steps and heights; you cut it at a height where the distance jump is large or based on validation metrics like silhouette score."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the cophenetic correlation coefficient and its use.",
+      "a": "It measures the correlation between original pairwise distances and the dendrogram’s cophenetic distances; a high value indicates the hierarchy faithfully represents the data structure."
+    },
+    {
+      "level": "advanced",
+      "q": "How can hierarchical clustering be scaled to large datasets?",
+      "a": "Use approximations such as nearest-neighbor chain algorithms, sparse distance matrices, or agglomerative clustering with heap-based updates, and consider hybrid approaches like hierarchical-k-means."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which linkage tends to suffer from the \"chaining\" effect?",
+      "options": [
+        "Complete",
+        "Average",
+        "Single",
+        "Ward"
+      ],
+      "answer": 2,
+      "explanation": "Single linkage merges clusters based on the minimum pairwise distance, often linking distant points through a chain of intermediate points."
+    },
+    {
+      "q": "In a dendrogram, the height at which two clusters merge represents:",
+      "options": [
+        "Number of points in each cluster",
+        "The distance between cluster centroids",
+        "The linkage distance between the clusters",
+        "The silhouette score"
+      ],
+      "answer": 2,
+      "explanation": "The vertical position reflects the distance (or dissimilarity) used by the linkage criterion for that merge."
+    },
+    {
+      "q": "Which of the following is NOT a typical advantage of hierarchical clustering?",
+      "options": [
+        "Produces a full hierarchy",
+        "Requires specifying the number of clusters beforehand",
+        "Works with arbitrary distance metrics",
+        "Can be visualized as a dendrogram"
+      ],
+      "answer": 1,
+      "explanation": "Hierarchical clustering does not require a pre-specified number of clusters; you can decide the cut later."
+    },
+    {
+      "q": "What is the computational complexity of naive agglomerative hierarchical clustering in terms of n (number of points)?",
+      "options": [
+        "O(n log n)",
+        "O(n^2)",
+        "O(n^2 log n)",
+        "O(n^3)"
+      ],
+      "answer": 3,
+      "explanation": "A straightforward implementation updates the distance matrix after each merge, leading to O(n^3) time."
+    },
+    {
+      "q": "When would you prefer average linkage over single linkage?",
+      "options": [
+        "When you want very compact clusters",
+        "When you need to handle categorical data",
+        "When you want to avoid chaining and still retain some flexibility",
+        "When you have extremely high-dimensional sparse data"
+      ],
+      "answer": 2,
+      "explanation": "Average linkage computes the mean distance between all pairs, reducing the chaining effect while not being as strict as complete linkage."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "hierarchical",
+  "visualizer": null
+}

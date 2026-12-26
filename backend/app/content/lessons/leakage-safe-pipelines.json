@@ -1,0 +1,143 @@
+{
+  "summary": "Leakage-safe pipelines ensure that information from the test set never contaminates the training process, preserving the validity of model evaluation.",
+  "why": "If data leakage occurs, performance metrics become overly optimistic, leading to models that fail in production. Leakage-free pipelines protect against hidden biases and costly deployment failures.",
+  "intuition": "Think of a chef tasting a sauce while cooking: if they keep tasting the final dish, they might add extra salt based on that taste, ruining the original recipe. Similarly, a model must not peek at the final results while learning.",
+  "math": [
+    {
+      "title": "Training/Test Split",
+      "latex": "\\mathcal{D}=\\{(x_i,y_i)\\}_{i=1}^N,\\quad \\mathcal{D}_{\\text{train}},\\mathcal{D}_{\\text{test}}=\\text{split}(\\mathcal{D})",
+      "explanation": "The dataset \\(\\mathcal{D}\\) is partitioned once; all preprocessing must be fit only on \\(\\mathcal{D}_{\\text{train}}\\)."
+    },
+    {
+      "title": "Estimator Fit Transform",
+      "latex": "\\hat{\\theta}=\\operatorname{fit}(X_{\\text{train}}),\\quad X'_{\\text{train}}=\\operatorname{transform}(X_{\\text{train}};\\hat{\\theta})",
+      "explanation": "Parameters \\(\\hat{\\theta}\\) are learned from training data and then applied to both train and test sets without re-learning."
+    }
+  ],
+  "steps": [
+    "1. Split the raw data into training and test (or validation) sets before any preprocessing.",
+    "2. Create a scikit-learn Pipeline object that chains preprocessing steps and the estimator.",
+    "3. For each preprocessing step, use the fit method only on the training portion; the transform method is then applied to both train and test.",
+    "4. Fit the entire pipeline on the training data; scikit-learn ensures that internal steps are not refit on the test data.",
+    "5. Evaluate the pipeline on the test set using predict or score; no leakage occurs because the test data never influenced any fit operation."
+  ],
+  "assumptions": [
+    "The split is representative of the real-world distribution.",
+    "Preprocessing steps are deterministic given their fitted parameters.",
+    "No target leakage features are present in the raw data."
+  ],
+  "advantages": [
+    "Prevents overly optimistic performance estimates.",
+    "Encourages reproducible and maintainable code.",
+    "Works seamlessly with cross-validation utilities."
+  ],
+  "limitations": [
+    "May increase memory usage for large pipelines.",
+    "Complex pipelines can be harder to debug.",
+    "Requires careful handling of time-series splits."
+  ],
+  "use_cases": [
+    "Credit scoring where future transactions must not influence model training.",
+    "Medical diagnosis models using lab results that are only known after diagnosis.",
+    "Any production ML system where model monitoring is critical."
+  ],
+  "mistakes": [
+    "Fitting scalers or encoders on the whole dataset before splitting.",
+    "Including the target variable as a feature in preprocessing.",
+    "Using leakage-prone features like ID or timestamp without proper engineering."
+  ],
+  "example": "Suppose we have 5 samples with a single numeric feature and a binary label: X=[[10],[20],[30],[40],[50]], y=[0,0,1,1,1]. We split first: train X=[[10],[20],[30]], y=[0,0,1]; test X=[[40],[50]], y=[1,1]. Fit a StandardScaler on train: mean=20, std≈8.16. Transform train → [(-1.22),0,1.22]; transform test using same parameters → [2.45,3.66]. Train a logistic regression on the scaled train data and evaluate on scaled test – no leakage because test statistics never entered the scaler fit.",
+  "code": "import numpy as np\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\nX = np.array([[10],[20],[30],[40],[50]])\ny = np.array([0,0,1,1,1])\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.4, random_state=42)\npipe = Pipeline([\n    ('scaler', StandardScaler()),\n    ('clf', LogisticRegression())\n])\npipe.fit(X_train, y_train)\nprint('Test accuracy:', pipe.score(X_test, y_test))\n",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is data leakage in machine learning?",
+      "a": "When information from the test set unintentionally influences the training process, leading to biased performance estimates."
+    },
+    {
+      "level": "beginner",
+      "q": "Why should preprocessing be placed inside a scikit-learn Pipeline?",
+      "a": "Because the pipeline ensures that fit operations are performed only on training data and then applied to test data, preventing leakage."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does a Pipeline avoid leakage during cross-validation?",
+      "a": "During each CV split, scikit-learn fits the pipeline on the training folds and transforms the validation fold using the fitted parameters, never refitting on the validation data."
+    },
+    {
+      "level": "intermediate",
+      "q": "What could go wrong if you compute feature means on the whole dataset before splitting?",
+      "a": "The computed means would incorporate information from the test set, causing the model to see test statistics during training and inflating evaluation metrics."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how leakage can still occur with time-series data even when using a Pipeline.",
+      "a": "If the pipeline includes future-looking features (e.g., rolling averages) that are computed on the full series before the split, the model indirectly sees future information. The pipeline must be built to compute such features only on past data within each training window."
+    },
+    {
+      "level": "advanced",
+      "q": "Describe a strategy to detect subtle leakage in a high-dimensional dataset.",
+      "a": "Train a simple model on a shuffled version of the data; if performance is unexpectedly high, investigate features that may correlate with the target due to leakage, such as IDs or timestamps, and perform feature importance analysis to pinpoint them."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which step guarantees that no information from the test set leaks into the training process?",
+      "options": [
+        "Splitting the data after scaling",
+        "Fitting the scaler on the whole dataset",
+        "Placing scaling inside a Pipeline and fitting on training data only",
+        "Using the test set to tune hyperparameters"
+      ],
+      "answer": 2,
+      "explanation": "The scaler must be fit only on training data; a Pipeline enforces this when the scaler is inside it."
+    },
+    {
+      "q": "In a time-series pipeline, which transformation is most likely to cause leakage?",
+      "options": [
+        "Lagged feature creation",
+        "Standard scaling on training window",
+        "Rolling mean computed on the entire series",
+        "Train-test split based on chronological order"
+      ],
+      "answer": 2,
+      "explanation": "Computing a rolling mean on the full series uses future values, leaking information into past predictions."
+    },
+    {
+      "q": "What is the primary benefit of using scikit-learn's Pipeline for preprocessing?",
+      "options": [
+        "Faster training speed",
+        "Automatic hyperparameter tuning",
+        "Ensuring reproducible, leakage-free transformations",
+        "Reducing model size"
+      ],
+      "answer": 2,
+      "explanation": "Pipelines enforce that fit is called only on training data, making transformations reproducible and leakage-free."
+    },
+    {
+      "q": "Which of the following is a common source of target leakage?",
+      "options": [
+        "One-hot encoding of categorical variables",
+        "Including a feature that is computed after the outcome",
+        "Normalizing numeric features",
+        "Dropping rows with missing values"
+      ],
+      "answer": 1,
+      "explanation": "Features derived after the outcome (e.g., post-diagnosis lab results) directly encode the target and cause leakage."
+    },
+    {
+      "q": "During k-fold cross-validation, how does scikit-learn handle preprocessing steps inside a Pipeline?",
+      "options": [
+        "It fits on the entire dataset once",
+        "It fits on each training fold separately and transforms the validation fold",
+        "It skips preprocessing for validation folds",
+        "It only transforms without fitting"
+      ],
+      "answer": 1,
+      "explanation": "Each CV iteration fits the pipeline on the training folds, then transforms the validation fold using those fitted parameters, preventing leakage."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

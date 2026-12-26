@@ -1,0 +1,151 @@
+{
+  "summary": "Overfitting occurs when a model captures noise instead of the underlying pattern, while underfitting happens when a model is too simple to capture the pattern.",
+  "why": "Understanding these extremes helps you choose model complexity, regularization, and data size so that predictions generalize well to new, unseen data.",
+  "intuition": "Think of a student memorizing every answer from a practice test (overfitting) versus a student who only learns the textbook definitions and cannot solve any problem (underfitting). The goal is to learn the underlying concepts so the student can handle new questions.",
+  "math": [
+    {
+      "title": "Training Error vs. Validation Error",
+      "latex": "\\text{Training Error}=\\frac{1}{n_{train}}\\sum_{i=1}^{n_{train}}L(y_i,\\hat{y}_i)",
+      "explanation": "Average loss on the data used to fit the model."
+    },
+    {
+      "title": "Generalization Gap",
+      "latex": "\\text{Gap}=\\text{Training Error}-\\text{Validation Error}",
+      "explanation": "Large positive gap indicates overfitting; small or negative gap indicates underfitting."
+    },
+    {
+      "title": "Bias-Variance Decomposition",
+      "latex": "\\mathbb{E}\\big[(y-\\hat{f}(x))^2\\big]=\\underbrace{\\text{Bias}^2}_{\\text{underfit}}+\\underbrace{\\text{Var}}_{\\text{overfit}}+\\sigma^2",
+      "explanation": "Shows trade-off between bias (underfitting) and variance (overfitting)."
+    }
+  ],
+  "steps": [
+    "Choose a model family (e.g., linear regression, decision tree).",
+    "Split data into training and validation (or use cross-validation).",
+    "Fit the model on the training set and compute training error.",
+    "Evaluate the model on the validation set and compute validation error.",
+    "Compare errors: if training error << validation error → overfitting; if both errors are high → underfitting.",
+    "Adjust model complexity (e.g., depth of tree, regularization strength) and repeat steps 3-5.",
+    "Select the model where validation error is minimized and the gap is small.",
+    "Test the final model on a held-out test set to estimate true generalization performance."
+  ],
+  "assumptions": [
+    "Data are representative of the problem domain.",
+    "Training and validation sets are drawn i.i.d.",
+    "Model family can express the true relationship given enough capacity."
+  ],
+  "advantages": [
+    "Provides a clear diagnostic for model performance.",
+    "Guides hyperparameter tuning and feature engineering.",
+    "Applicable to any supervised learning task."
+  ],
+  "limitations": [
+    "Does not guarantee optimal model if data are noisy or biased.",
+    "May be misleading with very small validation sets.",
+    "Only addresses predictive performance, not interpretability."
+  ],
+  "use_cases": [
+    "Choosing tree depth in a decision tree classifier.",
+    "Setting regularization strength for ridge regression.",
+    "Deciding number of layers/neurons in a neural network."
+  ],
+  "mistakes": [
+    "Relying solely on training error to assess model quality.",
+    "Using the same data for training and validation.",
+    "Ignoring the effect of data preprocessing on over/under-fitting."
+  ],
+  "example": "Suppose we have 5 data points: (x,y) = {(1,2),(2,4),(3,6),(4,8),(5,10)}. A linear model y=2x fits perfectly: training error = 0, validation error (using a 4-point train, 1-point validation split) = 0 → risk of overfitting if noise were present. A constant model y=5 gives training error = average of |y-5| = 3, validation error similar → underfitting because the model cannot capture the linear trend.",
+  "code": "import numpy as np\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeRegressor\nfrom sklearn.metrics import mean_squared_error\nX = np.arange(1,11).reshape(-1,1)\ny = 2*X.squeeze() + np.random.normal(0,1,10)  # linear with noise\nX_train,X_val,y_train,y_val = train_test_split(X,y,test_size=0.3,random_state=42)\nfor depth in [1,3,5,None]:\n    model = DecisionTreeRegressor(max_depth=depth,random_state=0)\n    model.fit(X_train,y_train)\n    tr_err = mean_squared_error(y_train,model.predict(X_train))\n    val_err = mean_squared_error(y_val,model.predict(X_val))\n    print(f\"depth={depth}, train={tr_err:.2f}, val={val_err:.2f}\")\n",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is overfitting in simple terms?",
+      "a": "When a model learns the training data too well, including its noise, and fails to generalize to new data."
+    },
+    {
+      "level": "beginner",
+      "q": "How can you detect underfitting?",
+      "a": "Both training and validation errors are high, indicating the model is too simple."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why does increasing model complexity reduce bias but increase variance?",
+      "a": "A more flexible model can approximate the true function better (lower bias) but becomes sensitive to fluctuations in the training set (higher variance)."
+    },
+    {
+      "level": "intermediate",
+      "q": "What regularization technique can help prevent overfitting in linear regression?",
+      "a": "L2 regularization (ridge) adds a penalty proportional to the squared magnitude of coefficients."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the bias-variance trade-off using the decomposition formula.",
+      "a": "The expected squared error decomposes into bias² (error from erroneous assumptions, causing underfit), variance (error from sensitivity to training data, causing overfit), and irreducible noise. Reducing bias typically increases variance and vice versa."
+    },
+    {
+      "level": "advanced",
+      "q": "How does cross-validation improve the detection of overfitting compared to a single train/validation split?",
+      "a": "It averages performance over multiple folds, reducing variance of the error estimate and providing a more reliable signal of overfitting."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "If a model has low training error but high validation error, it is likely:",
+      "options": [
+        "Underfitting",
+        "Overfitting",
+        "Well-generalised",
+        "Data leakage"
+      ],
+      "answer": 1,
+      "explanation": "The gap indicates the model fits training noise and does not generalise."
+    },
+    {
+      "q": "Which of the following actions typically reduces variance?",
+      "options": [
+        "Increasing model depth",
+        "Adding more training data",
+        "Removing regularization",
+        "Using a higher learning rate"
+      ],
+      "answer": 1,
+      "explanation": "More data stabilises the estimate, lowering variance."
+    },
+    {
+      "q": "A high bias model is characterized by:",
+      "options": [
+        "Complex decision boundaries",
+        "Low training error",
+        "Systematically missing the true pattern",
+        "High sensitivity to noise"
+      ],
+      "answer": 2,
+      "explanation": "High bias means the model’s assumptions are too restrictive, missing the underlying relationship."
+    },
+    {
+      "q": "Which metric best reveals the generalization gap?",
+      "options": [
+        "Training accuracy",
+        "Validation accuracy",
+        "Training loss minus validation loss",
+        "Number of parameters"
+      ],
+      "answer": 2,
+      "explanation": "The difference between training and validation loss quantifies the gap."
+    },
+    {
+      "q": "What is the effect of L1 regularization on model coefficients?",
+      "options": [
+        "Shrinks all coefficients equally",
+        "Sets some coefficients exactly to zero",
+        "Increases model capacity",
+        "Prevents overfitting without affecting sparsity"
+      ],
+      "answer": 1,
+      "explanation": "L1 penalty encourages sparsity, driving some weights to zero."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "polynomial",
+  "visualizer": null
+}

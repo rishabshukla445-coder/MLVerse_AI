@@ -1,0 +1,148 @@
+{
+  "summary": "Backpropagation is the algorithm that efficiently computes gradients of a loss function with respect to all weights in a neural network, enabling learning via gradient descent.",
+  "why": "Without backpropagation we could not train deep networks because manually computing partial derivatives for each weight would be infeasible; the algorithm makes large-scale learning possible and drives modern AI breakthroughs.",
+  "intuition": "Think of a multi-layered water slide where the speed at the bottom (loss) depends on the shape of each segment. To improve the slide, you start at the bottom and trace back, adjusting each segment’s slope based on how much it contributed to the final speed—this reverse-flow reasoning is backpropagation.",
+  "math": [
+    {
+      "title": "Chain Rule for a Two-Layer Network",
+      "latex": "\\frac{\\partial L}{\\partial w_{1}} = \\frac{\\partial L}{\\partial a}\\,\\frac{\\partial a}{\\partial z}\\,\\frac{\\partial z}{\\partial w_{1}}",
+      "explanation": "The loss L depends on the output activation a, which depends on the pre-activation z = w_{1}x+b_{1}; applying the chain rule yields the gradient for w_{1}."
+    },
+    {
+      "title": "Gradient for a General Layer l",
+      "latex": "\\frac{\\partial L}{\\partial W^{(l)}} = \\delta^{(l)}\\, (h^{(l-1)})^{T}",
+      "explanation": "\\delta^{(l)} is the error signal for layer l, computed as the derivative of the loss w.r.t. the pre-activation; multiplying by the previous activation gives the weight gradient."
+    },
+    {
+      "title": "Error Signal Recursion",
+      "latex": "\\delta^{(l)} = (W^{(l+1)})^{T}\\,\\delta^{(l+1)}\\,\\odot f'\\big(z^{(l)}\\big)",
+      "explanation": "The error at layer l is the back-propagated error from the next layer multiplied element-wise by the derivative of the activation function."
+    }
+  ],
+  "steps": [
+    "Forward pass: compute activations layer by layer and evaluate the loss.",
+    "Initialize the error at the output layer as the derivative of the loss w.r.t. the output activation.",
+    "Backpropagate the error: for each layer compute the error signal using the recursion formula.",
+    "Compute gradients for weights and biases using the error signal and stored activations.",
+    "Update parameters with gradient descent (or a variant) and repeat for many epochs."
+  ],
+  "assumptions": [
+    "All activation functions are differentiable (or sub-differentiable).",
+    "The loss function is differentiable with respect to the network output.",
+    "Network is feed-forward (no cycles)."
+  ],
+  "advantages": [
+    "Computes all gradients in time proportional to a forward pass.",
+    "Scales to arbitrarily deep networks.",
+    "Works with any differentiable architecture."
+  ],
+  "limitations": [
+    "Suffers from vanishing or exploding gradients in very deep nets.",
+    "Requires storing intermediate activations, increasing memory usage.",
+    "Sensitive to learning-rate choice."
+  ],
+  "use_cases": [
+    "Training image classifiers (CNNs).",
+    "Fine-tuning language models (transformers).",
+    "Learning control policies in reinforcement learning."
+  ],
+  "mistakes": [
+    "Forgetting to zero out gradients between batches.",
+    "Using non-differentiable operations without proper approximations.",
+    "Applying a learning rate that is too large, causing divergence."
+  ],
+  "example": "Consider a single-layer network y= w·x with x=2, w=0.5 and squared loss L= (y-3)^2. Forward: y=0.5*2=1, L=(1-3)^2=4. Gradient: dL/dy=2*(y-3)= -4, dy/dw = x =2, so dL/dw = -4*2 = -8. Update with η=0.1: w_new = 0.5 - 0.1*(-8)= 1.3. After update, y=1.3*2=2.6, L≈0.16, showing error reduction.",
+  "code": "import torch\nx = torch.tensor([2.0])\nw = torch.nn.Parameter(torch.tensor([0.5]), requires_grad=True)\noptimizer = torch.optim.SGD([w], lr=0.1)\nfor epoch in range(3):\n    optimizer.zero_grad()\n    y = w * x\n    loss = (y - 3)**2\n    loss.backward()\n    optimizer.step()\n    print(f'Epoch {epoch}: w={w.item():.3f}, loss={loss.item():.3f}')",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the purpose of backpropagation?",
+      "a": "To compute gradients of the loss with respect to each weight so we can update them using gradient descent."
+    },
+    {
+      "level": "beginner",
+      "q": "Which mathematical rule underlies backpropagation?",
+      "a": "The chain rule for derivatives."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why can backpropagation be performed in time linear to the number of network parameters?",
+      "a": "Because each weight’s gradient is obtained by reusing intermediate derivatives computed during a single backward pass, avoiding redundant calculations."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the \"error signal\" (δ) in a hidden layer?",
+      "a": "It is the derivative of the loss with respect to the layer’s pre-activation, computed as the back-propagated error from the next layer multiplied element-wise by the activation derivative."
+    },
+    {
+      "level": "advanced",
+      "q": "How does backpropagation change when using a non-smooth activation like ReLU?",
+      "a": "ReLU’s derivative is 0 for negative inputs and 1 for positive inputs, so the error signal is blocked (set to zero) for neurons that are inactive, effectively pruning gradient flow through those units."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how backpropagation is adapted for recurrent neural networks (RNNs).",
+      "a": "The network is unrolled in time, creating a deep feed-forward graph; backpropagation through time then applies the same chain-rule recursion across time steps, accumulating gradients from each step."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which rule is directly applied in backpropagation to compute gradients through layers?",
+      "options": [
+        "Product rule",
+        "Chain rule",
+        "Quotient rule",
+        "L'Hôpital's rule"
+      ],
+      "answer": 1,
+      "explanation": "Backpropagation repeatedly uses the chain rule to propagate derivatives from the output back to earlier layers."
+    },
+    {
+      "q": "In a network with sigmoid activation, what problem can arise during backpropagation?",
+      "options": [
+        "Vanishing gradients",
+        "Exploding gradients",
+        "Gradient clipping",
+        "Weight decay"
+      ],
+      "answer": 0,
+      "explanation": "Sigmoid derivatives are <1, so multiplying many of them across layers can shrink gradients exponentially, causing vanishing gradients."
+    },
+    {
+      "q": "What does the term δ^{(l)} represent in backpropagation formulas?",
+      "options": [
+        "Weight matrix of layer l",
+        "Bias vector of layer l",
+        "Error signal (gradient of loss w.r.t. pre-activation) of layer l",
+        "Learning rate at layer l"
+      ],
+      "answer": 2,
+      "explanation": "δ^{(l)} is the error signal used to compute gradients for weights and biases of layer l."
+    },
+    {
+      "q": "Which of the following is NOT a typical step in the backpropagation algorithm?",
+      "options": [
+        "Forward pass to compute activations",
+        "Computing loss gradient w.r.t. output",
+        "Randomly re-initializing weights each iteration",
+        "Updating parameters with an optimizer"
+      ],
+      "answer": 2,
+      "explanation": "Re-initializing weights each iteration would prevent learning; it is not part of backpropagation."
+    },
+    {
+      "q": "When using ReLU, what is the derivative for a neuron with input -0.3 during backpropagation?",
+      "options": [
+        "-0.3",
+        "0",
+        "1",
+        "Undefined"
+      ],
+      "answer": 1,
+      "explanation": "ReLU derivative is 0 for negative inputs, so the gradient does not flow through that neuron."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

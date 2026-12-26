@@ -1,0 +1,150 @@
+{
+  "summary": "This lesson introduces the core concepts behind large language models (LLMs) as the foundation of generative AI, covering their architecture, training objectives, and inference mechanisms.",
+  "why": "Understanding LLM foundations is essential because they power a wide range of generative AI applications—from chatbots to code assistants—enabling machines to produce coherent, context-aware text, which is transforming industries and research.",
+  "intuition": "Think of an LLM like a predictive text keyboard that has read billions of sentences; just as your phone suggests the next word based on what you typed before, the model predicts the next token by recalling patterns from its massive reading experience.",
+  "math": [
+    {
+      "title": "Maximum Likelihood Estimation",
+      "latex": "\\mathcal{L}(\\theta)=\\prod_{t=1}^{T} P_\\theta(x_t\\mid x_{<t})",
+      "explanation": "The model parameters \\theta are optimized to maximize the probability of the training corpus, equivalently minimizing the negative log-likelihood."
+    },
+    {
+      "title": "Cross-Entropy Loss",
+      "latex": "\\mathcal{L}_{CE}= -\\sum_{t=1}^{T}\\log P_\\theta(x_t\\mid x_{<t})",
+      "explanation": "Cross-entropy measures the discrepancy between the true token distribution (one-hot) and the model's predicted distribution."
+    },
+    {
+      "title": "Self-Attention Score",
+      "latex": "\\text{score}(Q,K)=\\frac{QK^{\\top}}{\\sqrt{d_k}}",
+      "explanation": "Each token is projected to queries Q and keys K; their scaled dot-product yields attention weights that determine how much each token attends to others."
+    }
+  ],
+  "steps": [
+    "Tokenize the input text into subword tokens.",
+    "Embed tokens into continuous vectors.",
+    "Pass embeddings through multiple transformer layers, each containing self-attention and feed-forward sub-layers.",
+    "At each layer, compute attention weights using the scaled dot-product of queries and keys.",
+    "Aggregate weighted values to produce contextualized token representations.",
+    "Apply a linear projection and softmax to obtain a probability distribution over the vocabulary for the next token.",
+    "During generation, sample or select the next token and repeat the process."
+  ],
+  "assumptions": [
+    "Training data is representative of the target language distribution.",
+    "Tokens are independent given their context in the model.",
+    "Model capacity (layers, hidden size) is sufficient to capture language patterns."
+  ],
+  "advantages": [
+    "Can generate fluent, context-aware text.",
+    "Transferable to many downstream tasks via prompting or fine-tuning.",
+    "Scales predictably with more data and compute."
+  ],
+  "limitations": [
+    "May produce plausible-but-incorrect information (hallucinations).",
+    "Sensitive to prompt phrasing and can reflect biases in training data.",
+    "Inference is computationally expensive for large models."
+  ],
+  "use_cases": [
+    "Customer support chatbots.",
+    "Automated code generation.",
+    "Creative writing assistance."
+  ],
+  "mistakes": [
+    "Using temperature=0 for all tasks, limiting diversity.",
+    "Prompting without clear instruction, leading to ambiguous outputs.",
+    "Fine-tuning on a tiny dataset, causing overfitting."
+  ],
+  "example": "Suppose a tiny LLM with vocabulary {\"I\", \"like\", \"apples\", \"oranges\"} and the following next-token probabilities after the context \"I like\": P(\"apples\")=0.7, P(\"oranges\")=0.3. The model selects \"apples\" (argmax). The generated sentence becomes \"I like apples\".",
+  "code": "import torch\nfrom transformers import AutoModelForCausalLM, AutoTokenizer\nmodel_name='gpt2'\ntokenizer=AutoTokenizer.from_pretrained(model_name)\nmodel=AutoModelForCausalLM.from_pretrained(model_name)\nprompt='The future of AI is'\ninputs=tokenizer(prompt, return_tensors='pt')\noutput=model.generate(**inputs, max_new_tokens=20, temperature=0.8)\nprint(tokenizer.decode(output[0], skip_special_tokens=True))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does LLM stand for?",
+      "a": "Large Language Model"
+    },
+    {
+      "level": "beginner",
+      "q": "What is the main training objective for most LLMs?",
+      "a": "Predict the next token in a sequence (maximum likelihood)."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does self-attention differ from recurrent connections?",
+      "a": "Self-attention computes relationships between all token pairs in parallel, while recurrent models process tokens sequentially."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why is the dot-product scaled by \\sqrt{d_k} in attention?",
+      "a": "Scaling prevents the softmax from having extremely large gradients when the dimensionality d_k is high."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the effect of increasing model depth versus width on expressivity.",
+      "a": "Increasing depth allows hierarchical feature composition, while width expands the capacity of each layer; both improve expressivity but depth tends to yield more efficient scaling."
+    },
+    {
+      "level": "advanced",
+      "q": "What are the trade-offs of using nucleus sampling (top-p) versus temperature scaling?",
+      "a": "Nucleus sampling dynamically truncates the distribution to retain the most probable mass, improving coherence, whereas temperature uniformly smooths probabilities, affecting diversity but not truncation."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which component converts token IDs into vectors before the transformer?",
+      "options": [
+        "Embedding layer",
+        "Convolutional layer",
+        "Recurrent layer",
+        "Pooling layer"
+      ],
+      "answer": 0,
+      "explanation": "An embedding layer maps discrete token IDs to continuous vectors."
+    },
+    {
+      "q": "In the attention formula, why is the denominator \\sqrt{d_k}?",
+      "options": [
+        "To normalize the dot product",
+        "To increase model capacity",
+        "To reduce overfitting",
+        "To speed up training"
+      ],
+      "answer": 0,
+      "explanation": "Scaling prevents large dot-product values that would push softmax into saturated regions."
+    },
+    {
+      "q": "What is the typical loss function for training LLMs?",
+      "options": [
+        "Mean squared error",
+        "Cross-entropy loss",
+        "Hinge loss",
+        "KL divergence"
+      ],
+      "answer": 1,
+      "explanation": "Cross-entropy measures the difference between the true one-hot distribution and the predicted token distribution."
+    },
+    {
+      "q": "Which sampling method selects the next token with probability proportional to its softmax score?",
+      "options": [
+        "Greedy decoding",
+        "Beam search",
+        "Top-k sampling",
+        "Random sampling"
+      ],
+      "answer": 3,
+      "explanation": "Random sampling draws tokens according to the softmax probabilities."
+    },
+    {
+      "q": "What is a major limitation of LLMs?",
+      "options": [
+        "They can only generate numbers",
+        "They require no data to train",
+        "They may hallucinate facts",
+        "They always produce grammatically correct text"
+      ],
+      "answer": 2,
+      "explanation": "LLMs can generate plausible-looking but incorrect statements, known as hallucinations."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

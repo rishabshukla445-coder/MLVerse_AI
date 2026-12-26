@@ -1,0 +1,151 @@
+{
+  "summary": "Recurrent Neural Networks (RNNs) are neural architectures designed to process sequential data by maintaining a hidden state that evolves over time.",
+  "why": "Sequential data appears in language, speech, time-series, and video. RNNs capture temporal dependencies, enabling models to remember past information and make predictions that depend on context, which static feed-forward networks cannot do.",
+  "intuition": "Think of an RNN like a person reading a story one word at a time, keeping a mental note of what has happened so far; each new word updates the note, influencing how the story is understood moving forward.",
+  "math": [
+    {
+      "title": "Hidden state update",
+      "latex": "h_t = \\phi(W_{hh} h_{t-1} + W_{xh} x_t + b_h)",
+      "explanation": "The hidden vector h_t is computed from the previous hidden state h_{t-1} and the current input x_t using a non-linear activation \\phi (e.g., tanh)."
+    },
+    {
+      "title": "Output generation",
+      "latex": "y_t = \\psi(W_{hy} h_t + b_y)",
+      "explanation": "An output y_t is produced from the current hidden state via another linear map and optional activation \\psi (e.g., softmax for classification)."
+    },
+    {
+      "title": "Back-propagation through time (BPTT)",
+      "latex": "\\frac{\\partial L}{\\partial W}=\\sum_{t}\\frac{\\partial L}{\\partial h_t}\\frac{\\partial h_t}{\\partial W}",
+      "explanation": "Gradients are accumulated over time steps, unrolling the network and applying the chain rule through each recurrence."
+    }
+  ],
+  "steps": [
+    "Initialize hidden state h_0 (often zeros).",
+    "For each time step t, embed or preprocess input x_t.",
+    "Compute new hidden state h_t using the recurrence relation.",
+    "Optionally compute output y_t from h_t.",
+    "Accumulate loss over all time steps.",
+    "Back-propagate errors through the unrolled network (BPTT).",
+    "Update parameters with an optimizer (e.g., Adam).",
+    "Repeat for next training epoch."
+  ],
+  "assumptions": [
+    "Sequences have a meaningful order.",
+    "Dependencies are not too long for vanilla RNNs.",
+    "Training data is sufficiently large to learn temporal patterns."
+  ],
+  "advantages": [
+    "Parameter sharing across time reduces memory footprint.",
+    "Can handle variable-length sequences.",
+    "Captures short-term dependencies naturally."
+  ],
+  "limitations": [
+    "Vanishing/exploding gradients hinder learning of long-range dependencies.",
+    "Sequential processing limits parallelism.",
+    "Fixed hidden size may bottleneck information flow."
+  ],
+  "use_cases": [
+    "Language modeling and text generation.",
+    "Speech recognition and phoneme classification.",
+    "Financial time-series forecasting."
+  ],
+  "mistakes": [
+    "Using too few hidden units for complex sequences.",
+    "Neglecting gradient clipping, leading to instability.",
+    "Forgetting to reset hidden state between independent sequences."
+  ],
+  "example": "Consider a binary sequence [1,0,1]. Let W_{hh}=0.5, W_{xh}=1.0, b_h=0, and \\phi=\\tanh. h_0=0.\nStep1: h_1=\\tanh(0.5*0 + 1*1)=\\tanh(1)=0.7616.\nStep2: h_2=\\tanh(0.5*0.7616 + 1*0)=\\tanh(0.3808)=0.3635.\nStep3: h_3=\\tanh(0.5*0.3635 + 1*1)=\\tanh(1.1818)=0.8285.\nThus the final hidden state encodes the whole sequence.",
+  "code": "import torch\nimport torch.nn as nn\n\nclass SimpleRNN(nn.Module):\n    def __init__(self, input_size=1, hidden_size=4, output_size=1):\n        super().__init__()\n        self.rnn = nn.RNN(input_size, hidden_size, batch_first=True)\n        self.fc = nn.Linear(hidden_size, output_size)\n    def forward(self, x):\n        out, _ = self.rnn(x)          # out: (batch, seq_len, hidden)\n        out = self.fc(out[:, -1, :])  # use last hidden state\n        return out\n\nmodel = SimpleRNN()\nseq = torch.tensor([[[1.0],[0.0],[1.0]]])  # batch=1, seq_len=3, input=1\nprint(model(seq))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main purpose of an RNN?",
+      "a": "To process data where order matters by maintaining a hidden state across time steps."
+    },
+    {
+      "level": "beginner",
+      "q": "How does an RNN differ from a feed-forward network?",
+      "a": "It reuses the same parameters at each time step and passes a hidden state forward, enabling temporal memory."
+    },
+    {
+      "level": "intermediate",
+      "q": "What problem does BPTT solve?",
+      "a": "It computes gradients for recurrent connections by unrolling the network through time and applying the chain rule."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why might you clip gradients when training RNNs?",
+      "a": "To prevent exploding gradients that can destabilize learning."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain why vanilla RNNs struggle with long-range dependencies.",
+      "a": "Repeated multiplication by the recurrent weight matrix leads to eigenvalues <1 (vanishing) or >1 (exploding), causing gradients to decay or blow up over many steps."
+    },
+    {
+      "level": "advanced",
+      "q": "How does an LSTM mitigate the vanishing gradient problem?",
+      "a": "It introduces gated cell states and additive connections that preserve error signals across many time steps, allowing gradients to flow unchanged."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which activation is most commonly used for the hidden state in a vanilla RNN?",
+      "options": [
+        "ReLU",
+        "Sigmoid",
+        "tanh",
+        "Leaky ReLU"
+      ],
+      "answer": 2,
+      "explanation": "tanh provides bounded outputs and centered gradients, making it a standard choice for hidden updates."
+    },
+    {
+      "q": "What does BPTT stand for?",
+      "options": [
+        "Back-Propagation Through Time",
+        "Bidirectional Propagation Through Training",
+        "Batch Parallel Training Technique",
+        "Binary Phase Transfer"
+      ],
+      "answer": 0,
+      "explanation": "BPTT is the algorithm that back-propagates errors across the unrolled time steps of an RNN."
+    },
+    {
+      "q": "Which of the following is a typical remedy for exploding gradients?",
+      "options": [
+        "Increasing learning rate",
+        "Gradient clipping",
+        "Adding more layers",
+        "Using larger batch size"
+      ],
+      "answer": 1,
+      "explanation": "Gradient clipping caps the norm of gradients to keep them from growing too large."
+    },
+    {
+      "q": "In an RNN, the same weight matrix is used for:",
+      "options": [
+        "Input-to-hidden only",
+        "Hidden-to-output only",
+        "Both input-to-hidden at each time step",
+        "None of the above"
+      ],
+      "answer": 2,
+      "explanation": "The input-to-hidden matrix is shared across all time steps, enabling parameter sharing."
+    },
+    {
+      "q": "Which architecture explicitly models both past and future context?",
+      "options": [
+        "Vanilla RNN",
+        "GRU",
+        "Bidirectional RNN",
+        "LSTM"
+      ],
+      "answer": 2,
+      "explanation": "A bidirectional RNN runs two RNNs forward and backward, capturing information from both directions."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

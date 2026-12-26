@@ -1,0 +1,151 @@
+{
+  "summary": "An AI agent is an autonomous system that perceives its environment, makes decisions, and takes actions to achieve defined goals.",
+  "why": "Understanding AI agents is crucial because they form the backbone of modern autonomous systems—from virtual assistants to self-driving cars—enabling scalable, adaptable solutions that operate with minimal human oversight.",
+  "intuition": "Think of an AI agent like a smart thermostat: it senses the temperature (perception), decides whether to heat or cool (decision), and then activates the furnace or AC (action) to keep the room comfortable (goal).",
+  "math": [
+    {
+      "title": "Policy Function",
+      "latex": "\\pi(s)=a",
+      "explanation": "A policy \\(\\pi\\) maps a perceived state \\(s\\) to an action \\(a\\), defining the agent's behavior."
+    },
+    {
+      "title": "Value Function (Expected Return)",
+      "latex": "V^{\\pi}(s)=\\mathbb{E}_{\\pi}\\left[\\sum_{t=0}^{\\infty}\\gamma^{t}r_{t}\\mid s_{0}=s\\right]",
+      "explanation": "The expected cumulative discounted reward when starting from state \\(s\\) and following policy \\(\\pi\\)."
+    },
+    {
+      "title": "Bellman Equation",
+      "latex": "V^{\\pi}(s)=\\sum_{a}\\pi(a|s)\\sum_{s',r}P(s',r|s,a)[r+\\gamma V^{\\pi}(s')]",
+      "explanation": "Recursive relationship that defines the value of a state in terms of successor states."
+    }
+  ],
+  "steps": [
+    "Observe the current state of the environment through sensors or inputs.",
+    "Encode the observation into a representation suitable for the model.",
+    "Use a policy (rule-based, learned, or planning) to select an action based on the representation.",
+    "Execute the chosen action in the environment.",
+    "Receive feedback (reward or new observation) and update internal state or learning parameters.",
+    "(Optional) Refine the policy using learning algorithms such as reinforcement learning.",
+    "Repeat the cycle, continuously improving performance."
+  ],
+  "assumptions": [
+    "The environment can be observed (fully or partially).",
+    "The agent's actions influence future states.",
+    "Rewards or objectives are well-defined.",
+    "Computation time is sufficient for decision making."
+  ],
+  "advantages": [
+    "Scalable to complex tasks.",
+    "Can adapt through learning.",
+    "Encapsulates perception, reasoning, and actuation in one framework."
+  ],
+  "limitations": [
+    "May require large amounts of data for learning.",
+    "Performance degrades with noisy or ambiguous observations.",
+    "Hard to guarantee safety in open-world settings."
+  ],
+  "use_cases": [
+    "Autonomous navigation (drones, robots).",
+    "Conversational assistants that plan multi-turn dialogues.",
+    "Game AI that balances exploration and exploitation."
+  ],
+  "mistakes": [
+    "Confusing an agent's policy with a static rule set.",
+    "Neglecting the exploration-exploitation trade-off.",
+    "Assuming the environment is stationary when it changes over time."
+  ],
+  "example": "Consider a grid world 3x3 where an agent starts at the bottom-left cell (state S0) and aims to reach the top-right cell (goal G) with a reward of +10. Each move (up, right, left, down) costs -1. Using a simple greedy policy that always moves toward the goal, the agent path is: S0→(right)→S1→(right)→S2→(up)→S5→(up)→G. Total reward = 4 moves × (-1) + 10 = 6.",
+  "code": "import numpy as np\n\n# Simple deterministic grid-world agent\ngrid_size = 3\nstart = (2,0)\ngoal = (0,2)\n\ndef greedy_policy(pos):\n    r,c = pos\n    gr,gc = goal\n    if r>gr:\n        return (r-1,c)  # move up\n    if c<gc:\n        return (r,c+1)  # move right\n    return pos\n\npos = start\nreward = 0\nsteps = 0\nwhile pos != goal and steps<10:\n    next_pos = greedy_policy(pos)\n    reward -= 1  # step cost\n    pos = next_pos\n    steps += 1\nreward += 10  # goal reward\nprint('Steps:',steps,'Final reward:',reward)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What are the three core components of an AI agent?",
+      "a": "Perception, decision (policy), and action."
+    },
+    {
+      "level": "beginner",
+      "q": "Why is a reward signal important?",
+      "a": "It tells the agent how well its actions are achieving the goal, guiding learning."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does a Markov Decision Process (MDP) formalize an agent's interaction with its environment?",
+      "a": "An MDP defines states, actions, transition probabilities, rewards, and a discount factor, assuming the future depends only on the current state and action."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the exploration-exploitation dilemma?",
+      "a": "The trade-off between trying new actions to discover better rewards (exploration) and using known high-reward actions (exploitation)."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the difference between model-based and model-free reinforcement learning agents.",
+      "a": "Model-based agents learn or are given a transition model and plan using it; model-free agents learn value or policy directly from experience without an explicit model."
+    },
+    {
+      "level": "advanced",
+      "q": "What guarantees does the Bellman optimality equation provide for optimal policies?",
+      "a": "It characterizes the unique fixed point that the optimal value function must satisfy, ensuring that policies derived from it are optimal under the MDP assumptions."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which function directly maps observed states to actions?",
+      "options": [
+        "Value function",
+        "Reward function",
+        "Policy function",
+        "Transition model"
+      ],
+      "answer": 2,
+      "explanation": "The policy function \\(\\pi(s)\\) selects an action given a state."
+    },
+    {
+      "q": "In reinforcement learning, the discount factor \\(\\gamma\\) close to 0 has what effect?",
+      "options": [
+        "Emphasizes long-term rewards",
+        "Ignores immediate rewards",
+        "Prioritizes immediate rewards",
+        "Makes the problem undiscounted"
+      ],
+      "answer": 2,
+      "explanation": "A small \\(\\gamma\\) makes the agent care mostly about immediate rewards."
+    },
+    {
+      "q": "What does the term 'partial observability' imply?",
+      "options": [
+        "The agent sees the full state",
+        "The agent receives noisy or incomplete observations",
+        "The environment has no stochasticity",
+        "The reward is always zero"
+      ],
+      "answer": 1,
+      "explanation": "Partial observability means the agent cannot directly observe the true underlying state."
+    },
+    {
+      "q": "Which of the following is a model-free RL algorithm?",
+      "options": [
+        "Value Iteration",
+        "Monte Carlo Tree Search",
+        "Q-learning",
+        "Dynamic Programming"
+      ],
+      "answer": 2,
+      "explanation": "Q-learning learns action-values directly without an explicit model of transitions."
+    },
+    {
+      "q": "What is the main purpose of the Bellman equation?",
+      "options": [
+        "Compute the optimal policy directly",
+        "Define the relationship between state values and successor states",
+        "Generate random actions",
+        "Measure observation noise"
+      ],
+      "answer": 1,
+      "explanation": "The Bellman equation expresses a state’s value in terms of immediate reward plus discounted value of next states."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

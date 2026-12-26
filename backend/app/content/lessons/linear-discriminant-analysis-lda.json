@@ -1,0 +1,155 @@
+{
+  "summary": "Linear Discriminant Analysis (LDA) finds a low-dimensional projection that maximizes class separability, useful for classification and visualization.",
+  "why": "By projecting data onto directions that emphasize differences between classes, LDA reduces dimensionality while preserving discriminative information, often improving classifier performance and interpretability.",
+  "intuition": "Imagine sorting colored balls (classes) on a table. LDA is like rotating the table so that the colors line up along a single line, making it easy to separate red from blue with a simple cut.",
+  "math": [
+    {
+      "title": "Between-class scatter matrix",
+      "latex": "S_B = \\sum_{c=1}^{C} N_c (\\mu_c-\\mu)(\\mu_c-\\mu)^T",
+      "explanation": "Measures how far each class mean \\mu_c is from the overall mean \\mu, weighted by class size N_c."
+    },
+    {
+      "title": "Within-class scatter matrix",
+      "latex": "S_W = \\sum_{c=1}^{C} \\sum_{x\\in\\mathcal{D}_c} (x-\\mu_c)(x-\\mu_c)^T",
+      "explanation": "Measures the spread of samples around their own class mean."
+    },
+    {
+      "title": "Optimization objective",
+      "latex": "w^* = \\arg\\max_{w}\\frac{w^T S_B w}{w^T S_W w}",
+      "explanation": "Find direction w that maximizes the ratio of between-class to within-class variance."
+    },
+    {
+      "title": "Generalized eigenvalue problem",
+      "latex": "S_B v = \\lambda S_W v",
+      "explanation": "Solving this yields eigenvectors v; the top eigenvectors form the projection matrix."
+    }
+  ],
+  "steps": [
+    "Compute the mean vector of each class and the overall mean.",
+    "Form the between-class scatter matrix S_B and the within-class scatter matrix S_W.",
+    "Solve the generalized eigenvalue problem S_B v = λ S_W v.",
+    "Select the eigenvectors corresponding to the largest eigenvalues (at most C-1 of them).",
+    "Project the original data X onto the selected eigenvectors: X_{LDA}=X·W.",
+    "(Optional) Train a classifier on the reduced data.",
+    "Use the model for prediction or visualization."
+  ],
+  "assumptions": [
+    "Classes share a common covariance matrix (homoscedasticity).",
+    "Features are normally distributed within each class.",
+    "Samples are independent."
+  ],
+  "advantages": [
+    "Computationally cheap (closed-form solution).",
+    "Provides linear discriminative features.",
+    "Works well when class covariances are similar."
+  ],
+  "limitations": [
+    "Fails if class covariances differ greatly.",
+    "Cannot capture non-linear boundaries.",
+    "Sensitive to outliers."
+  ],
+  "use_cases": [
+    "Pre-processing for classification with many features (e.g., gene expression).",
+    "Visualizing high-dimensional labeled data in 2-D.",
+    "Face recognition with small training sets."
+  ],
+  "mistakes": [
+    "Using LDA when classes are highly overlapping with different covariances.",
+    "Choosing more components than C-1.",
+    "Neglecting to standardize features before LDA."
+  ],
+  "example": "Consider two classes with 2-D points:\nClass A: (2,3), (3,5), (4,4)\nClass B: (7,8), (8,9), (9,7)\nClass means: μ_A=(3,4), μ_B=(8,8). Overall mean μ=(5.5,6).\\nCompute S_B = 3[(3-5.5,4-6)(3-5.5,4-6)^T + (8-5.5,8-6)(8-5.5,8-6)^T] = [[45,30],[30,20]].\\nCompute S_W = Σ_{i∈A}(x_i-μ_A)(x_i-μ_A)^T + Σ_{i∈B}(x_i-μ_B)(x_i-μ_B)^T = [[6,4],[4,6]].\\nSolve S_B v = λ S_W v → eigenvalues λ≈5.0,0.0 with eigenvector for λ≈5.0 v≈[0.8,0.6].\\nProject points onto v: y = X·v. The projected values separate the classes: A≈[3.8,4.6,5.0], B≈[10.6,11.4,12.2].",
+  "code": "import numpy as np\nfrom sklearn.discriminant_analysis import LinearDiscriminantAnalysis\nX = np.array([[2,3],[3,5],[4,4],[7,8],[8,9],[9,7]])\ny = np.array([0,0,0,1,1,1])\nlda = LinearDiscriminantAnalysis(n_components=1)\nX_lda = lda.fit_transform(X, y)\nprint('Projected values:', X_lda.ravel())",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main goal of Linear Discriminant Analysis?",
+      "a": "To find a linear projection that maximizes class separability."
+    },
+    {
+      "level": "beginner",
+      "q": "How does LDA differ from PCA?",
+      "a": "LDA uses class labels to maximize between-class variance, while PCA ignores labels and maximizes total variance."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why can LDA produce at most C-1 discriminant components?",
+      "a": "Because the rank of the between-class scatter matrix S_B is at most C-1, limiting the number of non-zero eigenvalues."
+    },
+    {
+      "level": "intermediate",
+      "q": "What assumption about class covariances underlies LDA?",
+      "a": "All classes share the same covariance matrix (homoscedasticity)."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how the generalized eigenvalue problem in LDA is derived from the Rayleigh quotient.",
+      "a": "Maximizing the Rayleigh quotient w^T S_B w / w^T S_W w leads to setting its derivative to zero, which yields S_B w = λ S_W w, the generalized eigenvalue equation."
+    },
+    {
+      "level": "advanced",
+      "q": "If S_W is singular, what practical technique can be used before solving the eigenproblem?",
+      "a": "Apply regularization (e.g., add εI to S_W) or perform dimensionality reduction such as PCA to make S_W full rank."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which matrix captures the spread of each class around its own mean?",
+      "options": [
+        "Between-class scatter S_B",
+        "Within-class scatter S_W",
+        "Covariance matrix Σ",
+        "Identity matrix I"
+      ],
+      "answer": 1,
+      "explanation": "S_W measures within-class variability."
+    },
+    {
+      "q": "In a two-class problem, the maximum number of LDA components is:",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "answer": 0,
+      "explanation": "For C classes, at most C-1 components; here 2-1=1."
+    },
+    {
+      "q": "Which assumption is NOT required by LDA?",
+      "options": [
+        "Classes share covariance",
+        "Features are normally distributed",
+        "Classes have equal prior probabilities",
+        "Samples are independent"
+      ],
+      "answer": 2,
+      "explanation": "Equal priors are not required; LDA can incorporate different class priors."
+    },
+    {
+      "q": "If the within-class scatter matrix S_W is ill-conditioned, a common remedy is:",
+      "options": [
+        "Increase number of classes",
+        "Add a small multiple of the identity to S_W",
+        "Remove features with low variance",
+        "Use a non-linear kernel"
+      ],
+      "answer": 1,
+      "explanation": "Regularizing S_W by S_W+εI improves numerical stability."
+    },
+    {
+      "q": "Compared to PCA, LDA is generally better for:",
+      "options": [
+        "Compressing data without regard to labels",
+        "Maximizing variance of the whole dataset",
+        "Improving classification performance",
+        "Reducing noise in unlabeled data"
+      ],
+      "answer": 2,
+      "explanation": "LDA uses label information to find discriminative directions, aiding classification."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "lda",
+  "visualizer": null
+}

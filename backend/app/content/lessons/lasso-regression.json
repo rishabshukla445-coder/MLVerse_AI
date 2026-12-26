@@ -1,0 +1,145 @@
+{
+  "summary": "Lasso Regression adds an L1 penalty to linear regression, encouraging sparsity in the model coefficients.",
+  "why": "It helps prevent over-fitting and performs automatic feature selection, which is valuable when you have many predictors but only a few truly matter.",
+  "intuition": "Imagine you have a backpack and you can only carry a limited weight. Lasso forces the model to drop less important items (features) so the backpack (model) stays light and useful.",
+  "math": [
+    {
+      "title": "Objective Function",
+      "latex": "\\min_{\\beta}\\ \\frac{1}{2n}\\sum_{i=1}^{n}(y_i-\\mathbf{x}_i^{\\top}\\beta)^2+\\lambda\\sum_{j=1}^{p}|\\beta_j|",
+      "explanation": "The first term is the ordinary least-squares loss; the second term is the L1 penalty weighted by \\lambda."
+    },
+    {
+      "title": "Soft-Thresholding Operator",
+      "latex": "\\hat{\\beta}_j=\\operatorname{sign}(z_j)\\max\\bigl(|z_j|-\\lambda,0\\bigr)",
+      "explanation": "When solving coordinate-wise, each coefficient is shrunk toward zero by \\lambda; if the shrinkage exceeds the magnitude, the coefficient becomes exactly zero."
+    }
+  ],
+  "steps": [
+    "Standardize all predictor variables and the response.",
+    "Choose a grid of \\lambda values (larger \\lambda → more shrinkage).",
+    "Fit the Lasso model for each \\lambda using coordinate descent or a library function.",
+    "Select the best \\lambda via cross-validation (e.g., 5-fold).",
+    "Obtain the final coefficients; many will be exactly zero.",
+    "Interpret the non-zero coefficients as the selected features.",
+    "Use the model to predict new data and evaluate performance."
+  ],
+  "assumptions": [
+    "Linear relationship between predictors and response",
+    "Predictors are measured without error",
+    "Independent observations"
+  ],
+  "advantages": [
+    "Performs automatic feature selection",
+    "Reduces variance of predictions",
+    "Works well when only a few predictors are relevant"
+  ],
+  "limitations": [
+    "Can select at most n predictors when p>n",
+    "Bias introduced by shrinkage",
+    "Correlated predictors may be arbitrarily dropped"
+  ],
+  "use_cases": [
+    "High-dimensional genomics data",
+    "Text classification with many word counts",
+    "Econometric models with many macro variables"
+  ],
+  "mistakes": [
+    "Forgetting to standardize before fitting",
+    "Choosing \\lambda without validation",
+    "Interpreting the magnitude of non-zero coefficients as unbiased estimates"
+  ],
+  "example": "Suppose we have three centered predictors x1,x2,x3 and response y for 4 observations:\nX=[[1,2,0],[2,0,1],[0,1,2],[1,1,1]], y=[4,3,5,6].\nUsing \\lambda=1, solving the Lasso gives coefficients \\betâ=[1.5,0,0.5].\nPrediction for the first row: 1.5*1 + 0*2 + 0.5*0 = 1.5. The residual is 4-1.5=2.5. The L1 penalty (|1.5|+|0|+|0.5|)=2, so the objective value is (1/8)*(2.5^2+...)+1*2 ≈ 1.56, which is lower than the OLS solution that uses all three predictors.",
+  "code": "import numpy as np\nfrom sklearn.linear_model import Lasso\n# data\nX = np.array([[1,2,0],[2,0,1],[0,1,2],[1,1,1]], dtype=float)\ny = np.array([4,3,5,6], dtype=float)\n# standardize\nX_std = (X - X.mean(axis=0)) / X.std(axis=0)\ny_std = (y - y.mean()) / y.std()\nmodel = Lasso(alpha=1.0, fit_intercept=False, max_iter=10000)\nmodel.fit(X_std, y_std)\nprint('coefficients:', model.coef_)\n",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does the 'L' in Lasso stand for?",
+      "a": "Least Absolute Shrinkage and Selection Operator."
+    },
+    {
+      "level": "beginner",
+      "q": "How does Lasso differ from Ridge regression?",
+      "a": "Lasso uses an L1 penalty, which can set coefficients exactly to zero, while Ridge uses an L2 penalty that only shrinks them."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why is feature standardization important before applying Lasso?",
+      "a": "Because the L1 penalty treats all coefficients equally; without scaling, features with larger scales would be penalized more heavily."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is the role of the regularization parameter \\lambda in Lasso?",
+      "a": "It controls the strength of the penalty; larger \\lambda yields sparser models and higher bias, smaller \\lambda approaches ordinary least squares."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how coordinate descent solves the Lasso optimization problem.",
+      "a": "Coordinate descent iteratively updates one coefficient at a time while keeping others fixed, applying the soft-thresholding rule to obtain the optimal value for that coordinate."
+    },
+    {
+      "level": "advanced",
+      "q": "Under what conditions does Lasso fail to select the true model when predictors are highly correlated?",
+      "a": "When predictors are strongly collinear, Lasso may arbitrarily keep one and discard others, leading to inconsistent variable selection."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which penalty term does Lasso use?",
+      "options": [
+        "L2 norm",
+        "L1 norm",
+        "Elastic net",
+        "No penalty"
+      ],
+      "answer": 1,
+      "explanation": "Lasso adds the sum of absolute values of coefficients, i.e., the L1 norm."
+    },
+    {
+      "q": "What happens to a coefficient when the L1 penalty exceeds its absolute OLS estimate?",
+      "options": [
+        "It becomes negative",
+        "It becomes zero",
+        "It doubles",
+        "It stays unchanged"
+      ],
+      "answer": 1,
+      "explanation": "The soft-thresholding operator sets the coefficient to exactly zero if the penalty is larger than its magnitude."
+    },
+    {
+      "q": "Which preprocessing step is essential for Lasso to treat all features fairly?",
+      "options": [
+        "One-hot encoding",
+        "Standardization",
+        "Imputation",
+        "Binning"
+      ],
+      "answer": 0,
+      "explanation": "Standardization (zero mean, unit variance) ensures the L1 penalty affects each coefficient equally."
+    },
+    {
+      "q": "If you increase \\lambda, the model will:",
+      "options": [
+        "Fit the training data better",
+        "Include more features",
+        "Become more complex",
+        "Become sparser"
+      ],
+      "answer": 3,
+      "explanation": "A larger \\lambda increases shrinkage, driving more coefficients to zero and yielding a sparser model."
+    },
+    {
+      "q": "Which method is commonly used to choose the optimal \\lambda for Lasso?",
+      "options": [
+        "AIC",
+        "Cross-validation",
+        "Gradient descent",
+        "Bootstrap"
+      ],
+      "answer": 1,
+      "explanation": "Cross-validation evaluates performance across a grid of \\lambda values and selects the one with lowest validation error."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "lasso",
+  "visualizer": null
+}

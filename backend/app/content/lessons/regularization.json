@@ -1,0 +1,154 @@
+{
+  "summary": "Regularization adds a penalty to model complexity to prevent overfitting, improving generalization on unseen data.",
+  "why": "Without regularization, models can fit noise in the training set, leading to poor performance on new data. Regularization controls variance, making the model more robust and reliable for real-world predictions.",
+  "intuition": "Think of a student who memorizes every detail of a textbook (overfitting). Regularization is like encouraging the student to understand core concepts instead of rote details, so they can answer any related question, not just the ones they memorized.",
+  "math": [
+    {
+      "title": "L2 (Ridge) penalty",
+      "latex": "\\Omega_{L2}(w)=\\lambda\\sum_{j=1}^{p} w_j^2",
+      "explanation": "Adds the squared magnitude of coefficients to the loss; larger \\lambda forces weights toward zero, shrinking them uniformly."
+    },
+    {
+      "title": "L1 (Lasso) penalty",
+      "latex": "\\Omega_{L1}(w)=\\lambda\\sum_{j=1}^{p} |w_j|",
+      "explanation": "Adds absolute values of coefficients; encourages sparsity by driving some weights exactly to zero."
+    },
+    {
+      "title": "Elastic Net",
+      "latex": "\\Omega_{EN}(w)=\\lambda\\left(\\alpha\\sum_{j}|w_j|+(1-\\alpha)\\sum_{j}w_j^2\\right)",
+      "explanation": "Combines L1 and L2; \\alpha controls the mix between sparsity and shrinkage."
+    }
+  ],
+  "steps": [
+    "Choose a base model (e.g., linear regression, logistic regression, neural net).",
+    "Select a regularization type (L1, L2, or Elastic Net) appropriate for the problem.",
+    "Add the regularization term to the original loss function.",
+    "Tune the regularization strength \\lambda (and \\alpha for Elastic Net) using cross-validation.",
+    "Fit the model on the full training data with the chosen hyper-parameters.",
+    "Evaluate on a held-out test set to confirm improved generalization."
+  ],
+  "assumptions": [
+    "Training data is representative of the population.",
+    "Features are scaled similarly when using L2/L1 penalties.",
+    "The underlying relationship can be approximated by a simpler model.",
+    "Regularization strength is constant across all parameters."
+  ],
+  "advantages": [
+    "Reduces overfitting and variance.",
+    "Can produce sparse models (L1) that are easier to interpret.",
+    "Improves numerical stability of matrix inversions (L2).",
+    "Works with many model families."
+  ],
+  "limitations": [
+    "May underfit if \\lambda is too large.",
+    "L1 can be unstable when features are highly correlated.",
+    "Choosing the right \\lambda requires careful validation.",
+    "Does not replace the need for good feature engineering."
+  ],
+  "use_cases": [
+    "High-dimensional genomics data where many predictors are irrelevant.",
+    "Linear models with many correlated features.",
+    "Deep neural networks to prevent weight explosion.",
+    "Any scenario where interpretability (sparse coefficients) is desired."
+  ],
+  "mistakes": [
+    "Setting \\lambda arbitrarily without cross-validation.",
+    "Forgetting to standardize features before applying L1/L2.",
+    "Using L1 when all features are needed, causing unnecessary sparsity.",
+    "Applying regularization only to training loss but not to validation metrics."
+  ],
+  "example": "Suppose we fit a simple linear regression y = w x + b on three points: (1,2), (2,3), (3,5). Without regularization, least-squares gives w≈1.5, b≈0.0, loss≈0.5. Adding L2 with \\lambda=1 modifies the normal equation to (X^TX+\\lambda I)w = X^Ty. Solving yields w≈1.33, b≈0.33, and the regularized loss (MSE+\\lambda w^2)≈0.44, showing a slightly smaller weight magnitude and lower overall penalized loss.",
+  "code": "import numpy as np\nfrom sklearn.linear_model import Ridge\nX = np.array([[1],[2],[3]])\ny = np.array([2,3,5])\nmodel = Ridge(alpha=1.0, fit_intercept=True)\nmodel.fit(X, y)\nprint('coef:', model.coef_, 'intercept:', model.intercept_)\n# Predict on a new point\nprint('prediction for x=4:', model.predict([[4]]))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main purpose of regularization?",
+      "a": "To penalize model complexity and reduce overfitting."
+    },
+    {
+      "level": "beginner",
+      "q": "Name two common regularization techniques for linear models.",
+      "a": "L1 (Lasso) and L2 (Ridge)."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does L1 regularization lead to sparse solutions?",
+      "a": "The absolute-value penalty creates a kink at zero, making the optimization push some coefficients exactly to zero."
+    },
+    {
+      "level": "intermediate",
+      "q": "When would you prefer Elastic Net over pure L1 or L2?",
+      "a": "When features are many and highly correlated, because Elastic Net balances sparsity and grouping effect."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain why scaling features is crucial before applying L2 regularization.",
+      "a": "L2 penalizes the squared magnitude of each coefficient; without scaling, features with larger numeric ranges would be penalized more heavily, biasing the solution."
+    },
+    {
+      "level": "advanced",
+      "q": "Derive the closed-form solution for Ridge regression and state its computational advantage over ordinary least squares when X^TX is ill-conditioned.",
+      "a": "Ridge solves (X^TX+\\lambda I)w = X^Ty; adding \\lambda I improves the condition number, making matrix inversion stable and reducing variance of the estimator."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which regularization term encourages exactly zero coefficients?",
+      "options": [
+        "L2",
+        "L1",
+        "Elastic Net",
+        "None"
+      ],
+      "answer": 1,
+      "explanation": "L1 uses the absolute value, which can drive some weights to exactly zero, creating sparsity."
+    },
+    {
+      "q": "In Ridge regression, increasing the regularization strength \\lambda typically does what to the training error?",
+      "options": [
+        "Increases it",
+        "Decreases it",
+        "Leaves it unchanged",
+        "Makes it oscillate"
+      ],
+      "answer": 0,
+      "explanation": "A larger \\lambda shrinks coefficients more, reducing model flexibility and raising training error."
+    },
+    {
+      "q": "Which of the following is NOT a typical step when applying regularization?",
+      "options": [
+        "Standardizing features",
+        "Choosing \\lambda via cross-validation",
+        "Adding noise to the labels",
+        "Evaluating on a validation set"
+      ],
+      "answer": 2,
+      "explanation": "Adding noise to labels is not part of regularization; it would degrade performance."
+    },
+    {
+      "q": "Elastic Net combines L1 and L2 penalties. If \\alpha=0, the penalty reduces to:",
+      "options": [
+        "Pure L1",
+        "Pure L2",
+        "No penalty",
+        "Square root of L2"
+      ],
+      "answer": 1,
+      "explanation": "When \\alpha=0, the Elastic Net weight on L1 is zero, leaving only the L2 component."
+    },
+    {
+      "q": "Which scenario best illustrates the need for regularization?",
+      "options": [
+        "Training on a massive dataset with few features",
+        "Fitting a high-degree polynomial to only 10 data points",
+        "Using a linear model on perfectly linearly separable data",
+        "Evaluating a model on the same data it was trained on"
+      ],
+      "answer": 1,
+      "explanation": "A high-degree polynomial on few points can perfectly fit the training data (overfit); regularization helps control that."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "ridge",
+  "visualizer": null
+}

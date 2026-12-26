@@ -1,0 +1,145 @@
+{
+  "summary": "Attention mechanisms let models dynamically focus on relevant parts of a sequence when producing each output, improving handling of long-range dependencies.",
+  "why": "In NLP, fixed-size context windows or simple recurrent connections struggle with long-distance relationships. Attention provides a direct, data-driven way to weight all positions, enabling better translation, summarization, and reasoning.",
+  "intuition": "Imagine reading a recipe while cooking: you don’t reread the entire recipe for each step; you glance at the specific ingredient or instruction you need at that moment. Attention works similarly, pulling out the most relevant words for each generated token.",
+  "math": [
+    {
+      "title": "Scaled Dot-Product Attention",
+      "latex": "\\text{Attention}(Q,K,V)=\\text{softmax}\\left(\\frac{QK^{T}}{\\sqrt{d_k}}\\right)V",
+      "explanation": "Queries (Q) compare to Keys (K) to produce similarity scores, scaled by \\sqrt{d_k} to stabilize gradients, then softmaxed to obtain attention weights that weight the Values (V)."
+    },
+    {
+      "title": "Multi-Head Attention",
+      "latex": "\\text{MultiHead}(Q,K,V)=\\text{Concat}(head_1,\\dots,head_h)W^O,\\;head_i=\\text{Attention}(QW_i^Q,KW_i^K,VW_i^V)",
+      "explanation": "Multiple attention heads learn different representation subspaces; their outputs are concatenated and linearly projected."
+    }
+  ],
+  "steps": [
+    "Project the input sequence into three matrices: Queries (Q), Keys (K), and Values (V) using learned linear layers.",
+    "Compute the raw scores by multiplying Q with the transpose of K.",
+    "Scale the scores by 1/√d_k to avoid large dot-product values.",
+    "Apply softmax to obtain a probability distribution over all positions (attention weights).",
+    "Multiply the weights by V to get the weighted sum for each position.",
+    "If using multi-head, repeat steps 1-5 in parallel for each head and concatenate the results.",
+    "Optionally add a residual connection and layer-norm to stabilize training."
+  ],
+  "assumptions": [
+    "Input tokens are represented as vectors (embeddings).",
+    "All positions are accessible for each query (full-attention).",
+    "Sequences are not excessively long for quadratic cost."
+  ],
+  "advantages": [
+    "Captures long-range dependencies efficiently.",
+    "Parallelizable across sequence length.",
+    "Provides interpretability via attention weights."
+  ],
+  "limitations": [
+    "Quadratic memory/computation w.r.t. sequence length.",
+    "May attend to irrelevant tokens if not trained well.",
+    "Interpretability is not always causal."
+  ],
+  "use_cases": [
+    "Neural machine translation",
+    "Document summarization",
+    "Question answering with context retrieval"
+  ],
+  "mistakes": [
+    "Omitting the scaling factor, causing training instability.",
+    "Using a single head only when multiple perspectives are needed.",
+    "Forgetting to mask future tokens in decoder-only settings."
+  ],
+  "example": "Consider a 3-token sequence with embeddings dimension d=2: x1=[1,0], x2=[0,1], x3=[1,1]. Let Q=K=V be the matrix X itself. Compute scores: QK^T=[[1,0,1],[0,1,1],[1,1,2]]. Scale by √2≈1.414 → [[0.71,0,0.71],[0,0.71,0.71],[0.71,0.71,1.41]]. Softmax each row gives weights approx: row1→[0.42,0.18,0.40], row2→[0.18,0.42,0.40], row3→[0.24,0.24,0.52]. Multiply each weight row by V (X) gives new representations: h1≈0.42*[1,0]+0.18*[0,1]+0.40*[1,1]=[0.82,0.58]; similarly h2≈[0.58,0.82]; h3≈[0.76,0.76].",
+  "code": "import torch\nimport torch.nn.functional as F\n\ndef scaled_dot_product_attention(Q,K,V):\n    d_k = Q.size(-1)\n    scores = torch.matmul(Q, K.transpose(-2,-1)) / torch.sqrt(torch.tensor(d_k, dtype=torch.float32))\n    attn = F.softmax(scores, dim=-1)\n    return torch.matmul(attn, V), attn\n\n# toy example from the worked example\nX = torch.tensor([[1.,0.],[0.,1.],[1.,1.]])\nQ=K=V=X\nout, weights = scaled_dot_product_attention(Q.unsqueeze(0),K.unsqueeze(0),V.unsqueeze(0))\nprint('output:', out.squeeze(0))\nprint('weights:', weights.squeeze(0))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the purpose of the attention mechanism in sequence models?",
+      "a": "It lets the model weigh different input positions when producing each output, focusing on the most relevant parts."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we divide the dot-product by \\sqrt{d_k}?",
+      "a": "To keep the magnitude of the scores stable, preventing softmax from having extremely small gradients."
+    },
+    {
+      "level": "intermediate",
+      "q": "Explain the difference between self-attention and encoder-decoder attention.",
+      "a": "Self-attention relates tokens within the same sequence (e.g., encoder or decoder alone), while encoder-decoder attention lets each decoder token attend to encoder outputs, linking source and target."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is multi-head attention and why is it useful?",
+      "a": "It runs several attention operations in parallel on projected subspaces, allowing the model to capture different types of relationships simultaneously."
+    },
+    {
+      "level": "advanced",
+      "q": "How does causal masking work in decoder-only transformers?",
+      "a": "A mask sets scores for future positions to -inf before softmax, ensuring each token can only attend to earlier tokens, preserving autoregressive generation."
+    },
+    {
+      "level": "advanced",
+      "q": "Discuss the computational trade-offs of sparse attention variants.",
+      "a": "Sparse patterns reduce the quadratic cost to near-linear by limiting each query to a subset of keys, but may miss some long-range dependencies if the pattern is too restrictive."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In scaled dot-product attention, what does the softmax operate on?",
+      "options": [
+        "The raw dot-product scores",
+        "The scaled scores after division by \\sqrt{d_k}",
+        "The values V",
+        "The query vectors Q"
+      ],
+      "answer": 1,
+      "explanation": "Softmax is applied to the scaled scores QK^T / \\sqrt{d_k} to produce attention weights."
+    },
+    {
+      "q": "Which component allows attention to capture different representation subspaces?",
+      "options": [
+        "Residual connection",
+        "Layer normalization",
+        "Multi-head mechanism",
+        "Positional encoding"
+      ],
+      "answer": 2,
+      "explanation": "Multi-head attention runs several attention heads in parallel, each learning a distinct subspace."
+    },
+    {
+      "q": "What is the main reason for adding a mask in decoder self-attention?",
+      "options": [
+        "To improve parallelism",
+        "To prevent attending to future tokens",
+        "To normalize the attention weights",
+        "To increase model depth"
+      ],
+      "answer": 1,
+      "explanation": "Masking ensures autoregressive generation by blocking information flow from future positions."
+    },
+    {
+      "q": "If the dimension d_k is 64, what is the scaling factor used?",
+      "options": [
+        "8",
+        "64",
+        "\\sqrt{64}",
+        "1/64"
+      ],
+      "answer": 2,
+      "explanation": "The scaling factor is \\sqrt{d_k}=\\sqrt{64}=8."
+    },
+    {
+      "q": "Which of the following is NOT a typical advantage of attention mechanisms?",
+      "options": [
+        "Parallel computation",
+        "Handling variable-length inputs",
+        "Quadratic memory cost",
+        "Long-range dependency modeling"
+      ],
+      "answer": 2,
+      "explanation": "Quadratic memory cost is a limitation, not an advantage."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

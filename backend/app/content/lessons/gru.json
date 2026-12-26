@@ -1,0 +1,153 @@
+{
+  "summary": "Gated Recurrent Units (GRU) are a type of recurrent neural network that use gating mechanisms to capture long-term dependencies while being computationally cheaper than LSTM.",
+  "why": "GRUs simplify sequence modeling by reducing the number of parameters and training time, making them attractive for real-time applications such as speech recognition, language modeling, and time-series forecasting where LSTMs may be over-parameterized.",
+  "intuition": "Think of a GRU as a smart mailbox that decides each day whether to keep a letter (information) for later or discard it, based on two simple rules—whether the letter is still relevant (update gate) and whether to replace the current content (reset gate). This way the mailbox never gets overloaded but still remembers important messages.",
+  "math": [
+    {
+      "title": "Update gate",
+      "latex": "\\mathbf{z}_t = \\sigma(\\mathbf{W}_z\\mathbf{x}_t + \\mathbf{U}_z\\mathbf{h}_{t-1} + \\mathbf{b}_z)",
+      "explanation": "Controls how much of the previous hidden state is kept versus updated with new candidate information."
+    },
+    {
+      "title": "Reset gate",
+      "latex": "\\mathbf{r}_t = \\sigma(\\mathbf{W}_r\\mathbf{x}_t + \\mathbf{U}_r\\mathbf{h}_{t-1} + \\mathbf{b}_r)",
+      "explanation": "Determines how much of the past hidden state to forget when computing the candidate."
+    },
+    {
+      "title": "Candidate hidden state",
+      "latex": "\\tilde{\\mathbf{h}}_t = \\tanh(\\mathbf{W}_h\\mathbf{x}_t + \\mathbf{U}_h(\\mathbf{r}_t\\odot\\mathbf{h}_{t-1}) + \\mathbf{b}_h)",
+      "explanation": "New content proposed for the hidden state, modulated by the reset gate."
+    },
+    {
+      "title": "Final hidden state",
+      "latex": "\\mathbf{h}_t = (1-\\mathbf{z}_t)\\odot\\mathbf{h}_{t-1} + \\mathbf{z}_t\\odot\\tilde{\\mathbf{h}}_t",
+      "explanation": "Blends old state and candidate according to the update gate."
+    }
+  ],
+  "steps": [
+    "Compute the update gate \\(z_t\\) from the current input and previous hidden state.",
+    "Compute the reset gate \\(r_t\\) similarly.",
+    "Form the candidate hidden state \\(\\tilde h_t\\) using the reset-gated previous hidden state.",
+    "Blend the previous hidden state and the candidate using the update gate to obtain the new hidden state \\(h_t\\).",
+    "Pass \\(h_t\\) to the next time step or to an output layer as needed."
+  ],
+  "assumptions": [
+    "Inputs are sequential and temporally ordered.",
+    "Hidden state dimension is fixed across time steps.",
+    "Gates use sigmoid activation to stay in [0,1]."
+  ],
+  "advantages": [
+    "Fewer parameters than LSTM (no separate cell state).",
+    "Faster training and inference.",
+    "Effective at capturing long-range dependencies in many tasks."
+  ],
+  "limitations": [
+    "May underperform LSTM on very long sequences with complex patterns.",
+    "Lacks explicit cell state, limiting interpretability of memory dynamics.",
+    "Sensitive to initialization and learning rate choices."
+  ],
+  "use_cases": [
+    "Speech-to-text and voice assistants",
+    "Financial time-series forecasting",
+    "Machine translation with limited resources"
+  ],
+  "mistakes": [
+    "Using a GRU with too small hidden size for a complex language task.",
+    "Forgetting to reset hidden state between independent sequences.",
+    "Neglecting to tune dropout; GRU can overfit quickly."
+  ],
+  "example": "Consider a GRU with hidden size 1. Let \\(x_1=0.5, x_2=0.2\\), initial hidden \\(h_0=0\\). Use weights \\(W_z=W_r=W_h=1\\), \\(U_z=U_r=U_h=1\\), biases 0, and sigmoid \\(\\sigma(z)=1/(1+e^{-z})\\).\nStep 1 (t=1): \\(z_1=\\sigma(0.5+0)=0.622\\), \\(r_1=\\sigma(0.5+0)=0.622\\). Candidate \\(\\tilde h_1=\\tanh(0.5+0.622\\cdot0)=\\tanh(0.5)=0.462\\). New hidden \\(h_1=(1-0.622)\\cdot0+0.622\\cdot0.462=0.287\\).\nStep 2 (t=2): \\(z_2=\\sigma(0.2+0.287)=0.621\\), \\(r_2=\\sigma(0.2+0.287)=0.621\\). Candidate \\(\\tilde h_2=\\tanh(0.2+0.621\\cdot0.287)=\\tanh(0.378)=0.361\\). Hidden \\(h_2=(1-0.621)\\cdot0.287+0.621\\cdot0.361=0.322\\).",
+  "code": "import torch\nimport torch.nn as nn\n\n# tiny GRU example\ndef run_gru():\n    gru = nn.GRU(input_size=1, hidden_size=1, batch_first=True)\n    # set weights to 1 and biases to 0 for reproducibility\n    with torch.no_grad():\n        for name, param in gru.named_parameters():\n            param.fill_(1.0 if 'weight' in name else 0.0)\n    x = torch.tensor([[[0.5],[0.2]]])  # shape (batch, seq_len, input_dim)\n    h0 = torch.zeros(1,1,1)           # (num_layers, batch, hidden)\n    out, hn = gru(x, h0)\n    print('outputs:', out.squeeze().tolist())\n    print('final hidden:', hn.squeeze().item())\n\nif __name__=='__main__':\n    run_gru()",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does GRU stand for?",
+      "a": "Gated Recurrent Unit"
+    },
+    {
+      "level": "beginner",
+      "q": "How many gates does a GRU have?",
+      "a": "Two: update and reset gates"
+    },
+    {
+      "level": "intermediate",
+      "q": "Why does a GRU often train faster than an LSTM?",
+      "a": "It has fewer parameters because it merges the cell and hidden states and uses only two gates."
+    },
+    {
+      "level": "intermediate",
+      "q": "What activation functions are typically used for the gates and the candidate state?",
+      "a": "Sigmoid for the gates and tanh for the candidate hidden state."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how the reset gate influences the candidate hidden state computation.",
+      "a": "The reset gate element-wise multiplies the previous hidden state before the linear transformation, allowing the network to forget irrelevant past information when forming the candidate."
+    },
+    {
+      "level": "advanced",
+      "q": "In what scenario might a GRU perform worse than an LSTM?",
+      "a": "When modeling very long sequences with highly complex, hierarchical dependencies, the explicit cell state of an LSTM can retain information more reliably than a GRU."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which component is NOT part of a standard GRU cell?",
+      "options": [
+        "Update gate",
+        "Reset gate",
+        "Cell state",
+        "Candidate hidden state"
+      ],
+      "answer": 2,
+      "explanation": "GRU does not maintain a separate cell state; it merges it with the hidden state."
+    },
+    {
+      "q": "What activation function bounds the update gate values between 0 and 1?",
+      "options": [
+        "ReLU",
+        "tanh",
+        "sigmoid",
+        "softmax"
+      ],
+      "answer": 2,
+      "explanation": "The sigmoid function outputs values in (0,1), suitable for gating."
+    },
+    {
+      "q": "If the update gate \\(z_t\\) is close to 1, what happens to the hidden state?",
+      "options": [
+        "It mostly retains the previous hidden state",
+        "It mostly adopts the candidate state",
+        "It becomes zero",
+        "It resets to the input"
+      ],
+      "answer": 1,
+      "explanation": "A large \\(z_t\\) weights the candidate hidden state heavily, overwriting the old state."
+    },
+    {
+      "q": "Which of the following is a typical advantage of GRU over LSTM?",
+      "options": [
+        "More expressive memory cell",
+        "Fewer parameters",
+        "Separate cell and hidden states",
+        "Built-in attention"
+      ],
+      "answer": 1,
+      "explanation": "GRU uses fewer parameters because it lacks a separate cell state and has only two gates."
+    },
+    {
+      "q": "During back-propagation through time, GRU gradients can still suffer from vanishing gradients because:",
+      "options": [
+        "It has no gates",
+        "The reset gate can zero out gradients",
+        "The update gate can be close to 0 or 1",
+        "It uses ReLU activations"
+      ],
+      "answer": 2,
+      "explanation": "When the update gate saturates near 0 or 1, gradients are scaled down, leading to vanishing effects."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

@@ -1,0 +1,145 @@
+{
+  "summary": "Ridge Regression adds a penalty on the size of coefficients to linear regression, reducing over-fitting while keeping the model simple.",
+  "why": "In many real-world datasets the predictors are correlated or noisy, causing ordinary least squares to produce unstable estimates. Ridge stabilizes the solution, improving prediction on new data.",
+  "intuition": "Imagine trying to balance a seesaw with many children (features). Without a constraint, a heavy child on one side can tip it dramatically. Ridge adds a gentle spring that pulls each child toward the center, preventing any one from dominating the balance.",
+  "math": [
+    {
+      "title": "Ridge objective",
+      "latex": "\\min_{\\beta}\\;\\|y-X\\beta\\|_2^2+\\lambda\\|\\beta\\|_2^2",
+      "explanation": "We minimize the usual sum-of-squares error plus a penalty proportional to the squared L2 norm of the coefficient vector \\beta. \\lambda controls the strength of the penalty."
+    },
+    {
+      "title": "Closed-form solution",
+      "latex": "\\hat{\\beta}= (X^{T}X+\\lambda I)^{-1}X^{T}y",
+      "explanation": "Adding \\lambda I makes the matrix invertible even when X^{T}X is singular, yielding a stable estimate."
+    }
+  ],
+  "steps": [
+    "Standardize all predictor variables (zero mean, unit variance).",
+    "Choose a grid of \\lambda values to explore (e.g., log-space).",
+    "For each \\lambda, fit the ridge model using the closed-form formula or a library routine.",
+    "Evaluate each model with cross-validation and record the validation error.",
+    "Select the \\lambda with the lowest validation error (or within one standard error).",
+    "Refit the ridge model on the full training data using the chosen \\lambda.",
+    "Use the fitted model to predict on new data."
+  ],
+  "assumptions": [
+    "Linear relationship between predictors and response",
+    "Predictors are measured without error",
+    "Error terms are i.i.d. Gaussian with constant variance"
+  ],
+  "advantages": [
+    "Reduces variance of coefficient estimates",
+    "Handles multicollinearity gracefully",
+    "Provides a unique solution even when p>n"
+  ],
+  "limitations": [
+    "Coefficients are biased toward zero",
+    "Does not perform variable selection (all coefficients remain non-zero)",
+    "Choosing \\lambda requires extra validation"
+  ],
+  "use_cases": [
+    "Predicting house prices with many correlated features",
+    "Genomics where thousands of gene expressions are used",
+    "Financial risk models with many correlated economic indicators"
+  ],
+  "mistakes": [
+    "Forgetting to standardize before applying ridge",
+    "Using a single \\lambda without validation",
+    "Interpreting the magnitude of coefficients as if they were OLS estimates"
+  ],
+  "example": "Suppose we have three observations with one predictor: X=[[1],[2],[3]], y=[1,2,3]. Ordinary least squares gives \\beta=1. With \\lambda=1, the ridge estimate is \\hat{\\beta}= (X^TX+\\lambda)^{-1}X^Ty = ((1^2+2^2+3^2)+1)^{-1}(1*1+2*2+3*3) = (14+1)^{-1}14 = 14/15 ≈ 0.933. The prediction for x=4 becomes 0.933*4≈3.73, slightly shrunk toward the mean.",
+  "code": "import numpy as np\nfrom sklearn.linear_model import Ridge\n# data\nX = np.array([[1],[2],[3]])\ny = np.array([1,2,3])\n# fit ridge with lambda=1 (alpha in sklearn)\nmodel = Ridge(alpha=1.0, fit_intercept=False)\nmodel.fit(X, y)\nprint('coef:', model.coef_)\nprint('prediction for 4:', model.predict([[4]]))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main idea behind ridge regression?",
+      "a": "Add an L2 penalty on the coefficients to shrink them and reduce over-fitting."
+    },
+    {
+      "level": "beginner",
+      "q": "How does ridge regression differ from ordinary least squares?",
+      "a": "It includes a penalty term \\lambda\\|\\beta\\|_2^2, which changes the objective and the solution."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why must we standardize features before applying ridge regression?",
+      "a": "Because the penalty treats all coefficients equally; without scaling, features with larger units would be penalized more heavily."
+    },
+    {
+      "level": "intermediate",
+      "q": "What effect does increasing \\lambda have on the bias-variance trade-off?",
+      "a": "Larger \\lambda increases bias but reduces variance, often lowering test-set error when over-fitting is present."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how ridge regression can be derived from a Bayesian perspective.",
+      "a": "Assuming a Gaussian prior \\beta\\sim N(0,\\sigma^2/\\lambda I) and Gaussian likelihood leads to the MAP estimate, which is exactly the ridge solution."
+    },
+    {
+      "level": "advanced",
+      "q": "Can ridge regression be used when p > n? Why or why not?",
+      "a": "Yes; the added \\lambda I makes X^TX+\\lambda I invertible, providing a unique solution even when the design matrix is rank-deficient."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which term distinguishes ridge regression from OLS?",
+      "options": [
+        "L1 penalty",
+        "L2 penalty",
+        "Elastic net",
+        "No penalty"
+      ],
+      "answer": 1,
+      "explanation": "Ridge uses an L2 (squared) penalty on the coefficients."
+    },
+    {
+      "q": "What happens to the ridge coefficients as \\lambda → 0?",
+      "options": [
+        "They become infinite",
+        "They converge to OLS estimates",
+        "They all become zero",
+        "They become negative"
+      ],
+      "answer": 1,
+      "explanation": "When \\lambda approaches zero, the penalty vanishes and ridge reduces to ordinary least squares."
+    },
+    {
+      "q": "Which preprocessing step is essential for ridge regression?",
+      "options": [
+        "One-hot encoding",
+        "Standardization",
+        "Imputation",
+        "Binning"
+      ],
+      "answer": 1,
+      "explanation": "Standardizing ensures the penalty treats each coefficient equally regardless of scale."
+    },
+    {
+      "q": "If all predictors are orthogonal, ridge regression primarily affects:",
+      "options": [
+        "Bias",
+        "Variance",
+        "Both bias and variance equally",
+        "Neither"
+      ],
+      "answer": 0,
+      "explanation": "With orthogonal predictors, ridge mainly introduces bias (shrinkage) while variance is already low."
+    },
+    {
+      "q": "Which of the following is NOT a limitation of ridge regression?",
+      "options": [
+        "No variable selection",
+        "Coefficients are biased",
+        "Requires tuning \\lambda",
+        "Works only for binary outcomes"
+      ],
+      "answer": 3,
+      "explanation": "Ridge can be applied to any continuous outcome; the limitation listed is unrelated."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "ridge",
+  "visualizer": null
+}

@@ -1,0 +1,150 @@
+{
+  "summary": "Feature selection chooses a subset of relevant variables for model building, reducing dimensionality while preserving predictive power.",
+  "why": "Selecting informative features improves model accuracy, reduces overfitting, speeds up training, and simplifies interpretation, which is crucial when data contain many noisy or redundant variables.",
+  "intuition": "Imagine packing for a trip: you only bring clothes you will actually wear, leaving out duplicates and unnecessary items. Similarly, feature selection keeps only the variables that truly contribute to the journey of prediction.",
+  "math": [
+    {
+      "title": "Mutual Information",
+      "latex": "I(X;Y)=\\sum_{x\\in X}\\sum_{y\\in Y}p(x,y)\\log\\frac{p(x,y)}{p(x)p(y)}",
+      "explanation": "Measures the reduction in uncertainty of the target Y when knowing feature X; high values indicate useful features."
+    },
+    {
+      "title": "L1 Regularization (Lasso)",
+      "latex": "\\hat{\\beta}=\\arg\\min_{\\beta}\\left\\{\\|y-X\\beta\\|_2^2+\\lambda\\|\\beta\\|_1\\right\\}",
+      "explanation": "L1 penalty drives many coefficients to zero, effectively performing feature selection."
+    },
+    {
+      "title": "Chi-square Statistic for Categorical Features",
+      "latex": "\\chi^2=\\sum_{i}\\frac{(O_i-E_i)^2}{E_i}",
+      "explanation": "Compares observed and expected frequencies; large values suggest dependence between feature and target."
+    }
+  ],
+  "steps": [
+    "Define the prediction task and collect the full set of candidate features.",
+    "Choose a selection criterion (filter, wrapper, or embedded).",
+    "Compute the criterion score for each feature (e.g., mutual information, chi-square, L1 coefficient magnitude).",
+    "Rank features by their scores and decide a cutoff (threshold or fixed number).",
+    "Retrain the model using only the selected features and evaluate performance.",
+    "If performance degrades, adjust the cutoff or try a different selection method.",
+    "Finalize the feature set and document the selection rationale."
+  ],
+  "assumptions": [
+    "Features are measured without systematic error",
+    "Relevant information is present in at least some individual features",
+    "Feature interactions are either weak or captured by the model"
+  ],
+  "advantages": [
+    "Reduces overfitting",
+    "Decreases computational cost",
+    "Improves model interpretability"
+  ],
+  "limitations": [
+    "May discard useful feature interactions",
+    "Selection bias if evaluation data are reused",
+    "Performance depends on the chosen criterion"
+  ],
+  "use_cases": [
+    "High-dimensional genomics data",
+    "Text classification with thousands of n-grams",
+    "Sensor networks where many measurements are redundant"
+  ],
+  "mistakes": [
+    "Using the test set to rank features (data leakage)",
+    "Choosing too aggressive a cutoff and losing predictive power",
+    "Ignoring domain knowledge that suggests important variables"
+  ],
+  "example": "Suppose we have 5 binary features (F1-F5) and a binary target. Counts of co-occurrence are:\nF1: 30/70, F2: 55/45, F3: 20/80, F4: 60/40, F5: 25/75 (positive/negative). Compute mutual information quickly: high for F2 (≈0.02) and F4 (≈0.018), low for others. Selecting the top 2 features (F2,F4) yields a simple logistic model that achieves 78% accuracy versus 72% with all five, confirming the benefit.",
+  "code": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.feature_selection import SelectKBest, mutual_info_classif\nfrom sklearn.model_selection import train_test_split\nX, y = make_classification(n_samples=200, n_features=10, n_informative=3, random_state=0)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=1)\nselector = SelectKBest(mutual_info_classif, k=3)\nX_train_sel = selector.fit_transform(X_train, y_train)\nX_test_sel = selector.transform(X_test)\nmodel = LogisticRegression(max_iter=200)\nmodel.fit(X_train_sel, y_train)\nprint('Test accuracy:', model.score(X_test_sel, y_test))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the main goal of feature selection?",
+      "a": "To reduce the number of input variables while keeping or improving model performance."
+    },
+    {
+      "level": "beginner",
+      "q": "Name one filter method for feature selection.",
+      "a": "Mutual information, chi-square test, or variance threshold."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does L1 regularization perform feature selection?",
+      "a": "The L1 penalty adds the absolute value of coefficients to the loss, encouraging many coefficients to become exactly zero, thus removing those features."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why can using the test set to rank features lead to overly optimistic results?",
+      "a": "It introduces data leakage; the model indirectly sees test information during training, inflating performance estimates."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the difference between wrapper and embedded methods in terms of computational cost and bias-variance trade-off.",
+      "a": "Wrappers evaluate subsets by training a model repeatedly, which is computationally expensive but can capture interactions; embedded methods incorporate selection within model training (e.g., Lasso), offering lower cost but may inherit the model’s bias."
+    },
+    {
+      "level": "advanced",
+      "q": "When might a filter method be preferable to a wrapper method despite its simplicity?",
+      "a": "In very high-dimensional settings (e.g., text or genomics) where training many models is infeasible, filters provide a fast, scalable way to prune features before more expensive modeling."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which of the following is an embedded feature-selection technique?",
+      "options": [
+        "Variance threshold",
+        "Recursive feature elimination",
+        "Lasso regression",
+        "Chi-square test"
+      ],
+      "answer": 2,
+      "explanation": "Lasso adds an L1 penalty during model fitting, causing some coefficients to become zero, thus selecting features."
+    },
+    {
+      "q": "A filter method evaluates features based on:",
+      "options": [
+        "Model training time",
+        "Predictive performance of a specific algorithm",
+        "Statistical relationship with the target",
+        "Cross-validation score of the final model"
+      ],
+      "answer": 2,
+      "explanation": "Filter methods use statistical measures (e.g., mutual information) independent of any specific learning algorithm."
+    },
+    {
+      "q": "Which statement about wrapper methods is true?",
+      "options": [
+        "They are the fastest approach",
+        "They evaluate each feature individually",
+        "They can capture feature interactions",
+        "They never overfit"
+      ],
+      "answer": 2,
+      "explanation": "Wrappers assess subsets of features by training a model, allowing them to consider interactions among features."
+    },
+    {
+      "q": "In high-dimensional text classification, a common first step is:",
+      "options": [
+        "Apply Lasso regression",
+        "Use mutual information to rank n-grams",
+        "Perform PCA on the term-frequency matrix",
+        "Select top-k features by variance"
+      ],
+      "answer": 1,
+      "explanation": "Mutual information (or chi-square) is often used to rank n-grams before training a classifier."
+    },
+    {
+      "q": "What is a major risk of selecting features using the test set?",
+      "options": [
+        "Increased training time",
+        "Data leakage leading to optimistic accuracy",
+        "Reduced model complexity",
+        "Improved generalization"
+      ],
+      "answer": 1,
+      "explanation": "Using test data for selection leaks information, causing overly optimistic performance estimates."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

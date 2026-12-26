@@ -1,0 +1,144 @@
+{
+  "summary": "Retrieval-Augmented Generation (RAG) combines a dense vector retriever with a generative language model so that the model can ground its output in up-to-date external documents.",
+  "why": "RAG lets LLMs overcome the static knowledge limitation of pre-training, reduces hallucinations, and enables cost-effective scaling by re-using a fixed corpus instead of fine-tuning the entire model for every new domain.",
+  "intuition": "Imagine you are answering a trivia question while having a library of encyclopedias at your side: you first skim the relevant pages (retrieval) and then write your answer using those pages as reference (generation).",
+  "math": [
+    {
+      "title": "Similarity Score",
+      "latex": "s(q,d)=\\frac{\\mathbf{q}\\cdot\\mathbf{d}}{\\|\\mathbf{q}\\|\\,\\|\\mathbf{d}\\|}",
+      "explanation": "Cosine similarity between the query embedding \\mathbf{q} and a document embedding \\mathbf{d} determines which passages are retrieved."
+    },
+    {
+      "title": "RAG Likelihood",
+      "latex": "p(y\\mid q)=\\sum_{k=1}^{K}p(y\\mid q, d_k)\\,p(d_k\\mid q)",
+      "explanation": "The final probability of generating token sequence y is a mixture over the K retrieved documents d_k, weighting each by its retrieval probability."
+    }
+  ],
+  "steps": [
+    "Encode the user query into a dense vector using a bi-encoder.",
+    "Search a vector store (e.g., FAISS) to retrieve the top-K most similar passages.",
+    "Concatenate the query with each retrieved passage (or a fused representation).",
+    "Feed the concatenated text to a decoder-only or encoder-decoder LLM.",
+    "The model generates the answer, attending to both the query and the retrieved context.",
+    "Optionally re-rank or filter the output using a consistency check."
+  ],
+  "assumptions": [
+    "The corpus embeddings are up-to-date and cover the needed knowledge.",
+    "Retriever and generator share compatible tokenization and embedding spaces.",
+    "The top-K retrieved passages contain sufficient information for the answer."
+  ],
+  "advantages": [
+    "Reduces hallucinations by grounding output in real text.",
+    "Enables knowledge updates without retraining the LLM.",
+    "Efficient: only the retriever needs to be re-indexed for new data."
+  ],
+  "limitations": [
+    "Retriever errors propagate to generation.",
+    "Latency grows with corpus size and K.",
+    "May still generate unsupported content if prompt is ambiguous."
+  ],
+  "use_cases": [
+    "Open-domain question answering",
+    "Customer-support bots with company knowledge bases",
+    "Legal or scientific literature summarisation"
+  ],
+  "mistakes": [
+    "Choosing too few retrieved documents, causing missing facts.",
+    "Using a dense retriever without fine-tuning on the target domain.",
+    "Failing to truncate or format retrieved text, leading to context-window overflow."
+  ],
+  "example": "Suppose we have three documents with embeddings: d1=(0.2,0.8), d2=(0.5,0.5), d3=(0.9,0.1). Query q=(0.4,0.6). Cosine similarities: s(q,d1)=0.97, s(q,d2)=0.99, s(q,d3)=0.53. We retrieve d2 and d1. The generator sees: \"Q: What is the capital of France? D1: Paris is the capital... D2: France's largest city is Paris...\" It then outputs \"Paris\".",
+  "code": "import torch,faiss,transformers\nfrom transformers import AutoTokenizer,AutoModelForSeq2SeqLM\n# 1. Load models\nretriever = AutoModelForSeq2SeqLM.from_pretrained('sentence-transformers/all-MiniLM-L6-v2')\ngen = AutoModelForSeq2SeqLM.from_pretrained('facebook/bart-base')\nqtok = AutoTokenizer.from_pretrained('sentence-transformers/all-MiniLM-L6-v2')\ngtok = AutoTokenizer.from_pretrained('facebook/bart-base')\n# 2. Encode corpus (dummy tiny example)\ncorpus = [\"Paris is the capital of France.\",\"Berlin is Germany's capital.\",\"Madrid is Spain's capital.\"]\ncorpus_emb = []\nfor txt in corpus:\n    inputs = qtok(txt, return_tensors='pt', truncation=True)\n    with torch.no_grad():\n        emb = retriever.get_encoder()(**inputs).pooler_output\n    corpus_emb.append(emb.squeeze().numpy())\ncorpus_emb = np.stack(corpus_emb).astype('float32')\nindex = faiss.IndexFlatIP(corpus_emb.shape[1])\nindex.add(corpus_emb)\n# 3. Query\nquery = \"What is the capital of France?\"\nqinp = qtok(query, return_tensors='pt', truncation=True)\nwith torch.no_grad():\n    qemb = retriever.get_encoder()(**qinp).pooler_output.squeeze().numpy()\nD,I = index.search(np.expand_dims(qemb,0), k=2)\nretrieved = \" \".join([corpus[i] for i in I[0]])\n# 4. Generation\nprompt = f\"question: {query} context: {retrieved}\"\ngen_inp = gtok(prompt, return_tensors='pt', truncation=True)\noutput = gen.generate(**gen_inp, max_new_tokens=20)\nprint(gtok.decode(output[0], skip_special_tokens=True))",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What are the two main components of a RAG system?",
+      "a": "A dense retriever and a generative language model."
+    },
+    {
+      "level": "beginner",
+      "q": "Why does RAG help reduce hallucinations?",
+      "a": "Because the generator can attend to real retrieved documents instead of relying only on its internal knowledge."
+    },
+    {
+      "level": "intermediate",
+      "q": "How is the final probability of an answer computed in RAG?",
+      "a": "It is a mixture of the generator’s conditional probabilities weighted by the retrieval probabilities of each document."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is a common data structure used to store document embeddings for fast similarity search?",
+      "a": "An approximate nearest-neighbor index such as FAISS or Annoy."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the difference between \"late fusion\" and \"early fusion\" in RAG architectures.",
+      "a": "Late fusion keeps retrieval and generation separate, mixing their probabilities after generation; early fusion concatenates retrieved texts to the prompt so the generator conditions on them directly."
+    },
+    {
+      "level": "advanced",
+      "q": "When fine-tuning a RAG model, which loss is typically added to improve retrieval quality?",
+      "a": "A contrastive loss (e.g., InfoNCE) that pushes query embeddings closer to positive passages and away from negatives."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which similarity metric is most commonly used for dense retrieval?",
+      "options": [
+        "Euclidean distance",
+        "Manhattan distance",
+        "Cosine similarity",
+        "Jaccard index"
+      ],
+      "answer": 2,
+      "explanation": "Cosine similarity measures angular similarity of normalized vectors and works well for high-dimensional embeddings."
+    },
+    {
+      "q": "In a RAG pipeline, increasing the number K of retrieved documents usually:",
+      "options": [
+        "Decrease latency",
+        "Increase the chance of finding relevant info",
+        "Reduce model size",
+        "Eliminate the need for a generator"
+      ],
+      "answer": 1,
+      "explanation": "More candidates raise recall, though at the cost of higher latency."
+    },
+    {
+      "q": "What is the purpose of a re-ranking step after retrieval?",
+      "options": [
+        "To compress the documents",
+        "To select the most relevant passages for generation",
+        "To train the generator",
+        "To convert vectors to tokens"
+      ],
+      "answer": 1,
+      "explanation": "Re-ranking refines the initial retrieval list, ensuring the generator sees the most useful context."
+    },
+    {
+      "q": "Which of the following is NOT a limitation of RAG?",
+      "options": [
+        "Retriever errors propagate",
+        "Context window overflow",
+        "Model can learn new facts without data",
+        "Latency grows with corpus size"
+      ],
+      "answer": 2,
+      "explanation": "RAG does not inherently allow the model to learn new facts without external data; that option is false."
+    },
+    {
+      "q": "In the RAG likelihood formula p(y|q)=∑_k p(y|q,d_k)p(d_k|q), p(d_k|q) represents:",
+      "options": [
+        "The probability of generating token y",
+        "The similarity score between query and document",
+        "The prior probability of document d_k in the corpus",
+        "The retrieval probability of document d_k given q"
+      ],
+      "answer": 3,
+      "explanation": "p(d_k|q) is the probability that the retriever selects document d_k for query q, often derived from similarity scores."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

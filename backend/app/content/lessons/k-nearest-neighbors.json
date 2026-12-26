@@ -1,0 +1,143 @@
+{
+  "summary": "K-Nearest Neighbors (K-NN) is a simple, instance-based classification algorithm that assigns a label to a new point based on the majority label among its K closest training examples.",
+  "why": "It matters because it requires no training phase, works well with small datasets, and provides an intuitive baseline for many classification problems, making it a useful tool for rapid prototyping and understanding data geometry.",
+  "intuition": "Imagine you move to a new neighborhood and want to guess the local cuisine. You ask the three houses nearest to you what they usually eat; the most common answer among those neighbors becomes your best guess. K-NN does exactly this with data points instead of houses.",
+  "math": [
+    {
+      "title": "Distance metric",
+      "latex": "d(\\mathbf{x},\\mathbf{x}') = \\sqrt{\\sum_{i=1}^{p}(x_i-x'_i)^2}",
+      "explanation": "Usually Euclidean distance is used to measure how close two points are in feature space."
+    },
+    {
+      "title": "Prediction rule",
+      "latex": "\\hat{y}=\\operatorname{mode}\\{y_i\\;|\\;\\mathbf{x}_i \\in \\mathcal{N}_K(\\mathbf{x})\\}",
+      "explanation": "The predicted class is the most frequent label among the K nearest neighbors \\mathcal{N}_K(\\mathbf{x})."
+    }
+  ],
+  "steps": [
+    "Choose a value for K (e.g., 3).",
+    "Select a distance metric (commonly Euclidean).",
+    "For a new instance, compute its distance to every training point.",
+    "Identify the K training points with the smallest distances.",
+    "Take a majority vote of their class labels to assign the prediction."
+  ],
+  "assumptions": [
+    "Features are on comparable scales or are normalized.",
+    "Similar instances have similar labels.",
+    "The training data adequately represents the problem space."
+  ],
+  "advantages": [
+    "No explicit training phase; model is ready instantly.",
+    "Easy to understand and implement.",
+    "Can capture complex decision boundaries."
+  ],
+  "limitations": [
+    "Prediction cost grows with dataset size.",
+    "Sensitive to irrelevant or noisy features.",
+    "Choice of K and distance metric heavily influences performance."
+  ],
+  "use_cases": [
+    "Handwritten digit recognition with small datasets.",
+    "Recommender systems based on user similarity.",
+    "Anomaly detection where outliers are far from neighbors."
+  ],
+  "mistakes": [
+    "Forgetting to scale features, causing distance distortion.",
+    "Choosing K too large, leading to over-smoothing.",
+    "Using K=1 on noisy data, causing overfitting."
+  ],
+  "example": "Training set: \\{(1,2)\\to A, (2,1)\\to A, (4,5)\\to B, (5,4)\\to B\\}. New point (3,3). Euclidean distances: to (1,2)=2.24, to (2,1)=2.24, to (4,5)=2.24, to (5,4)=2.24. With K=3, the three nearest are the first three points (two A, one B). Majority vote → class A.",
+  "code": "import numpy as np\nfrom sklearn.neighbors import KNeighborsClassifier\nX = np.array([[1,2],[2,1],[4,5],[5,4]])\ny = np.array(['A','A','B','B'])\nknn = KNeighborsClassifier(n_neighbors=3)\nknn.fit(X,y)\nprint(knn.predict([[3,3]]))  # ['A']",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does the ‘K’ in K-Nearest Neighbors represent?",
+      "a": "The number of nearest training points considered when voting for the class label."
+    },
+    {
+      "level": "beginner",
+      "q": "Why is feature scaling important for K-NN?",
+      "a": "Because distance calculations are sensitive to the magnitude of features; scaling ensures each feature contributes equally."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does increasing K affect bias and variance?",
+      "a": "Larger K increases bias (smoother decision boundary) and reduces variance (less sensitivity to noise)."
+    },
+    {
+      "level": "intermediate",
+      "q": "What is a common way to choose the optimal K?",
+      "a": "Use cross-validation to evaluate performance for different K values and pick the one with the lowest validation error."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain how K-NN can be adapted for weighted voting.",
+      "a": "Assign each neighbor a weight inversely proportional to its distance (e.g., 1/d) so closer points influence the vote more strongly."
+    },
+    {
+      "level": "advanced",
+      "q": "Discuss the computational complexity of K-NN prediction and a strategy to improve it.",
+      "a": "Prediction is O(n·p) per query (n = training size, p = features). Using data structures like KD-trees or Ball-trees reduces average query time to O(log n) for low-dimensional data."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which distance metric is most appropriate when features have different units?",
+      "options": [
+        "Euclidean",
+        "Manhattan",
+        "Cosine",
+        "None of the above"
+      ],
+      "answer": 3,
+      "explanation": "If features have different units, you should first standardize them; otherwise no raw metric is appropriate."
+    },
+    {
+      "q": "What happens if K is set to the total number of training samples?",
+      "options": [
+        "The model always predicts the majority class",
+        "The model overfits",
+        "The model predicts randomly",
+        "The model cannot be trained"
+      ],
+      "answer": 0,
+      "explanation": "All points become neighbors, so the majority vote equals the overall majority class."
+    },
+    {
+      "q": "Which of the following statements is true about K-NN?",
+      "options": [
+        "It builds an explicit model during training",
+        "It requires a distance metric",
+        "It works only for binary classification",
+        "It cannot handle multi-class problems"
+      ],
+      "answer": 1,
+      "explanation": "K-NN needs a distance metric to compare points; it does not build a parametric model and can handle multi-class tasks."
+    },
+    {
+      "q": "If you double the number of features without scaling, what is the likely effect on Euclidean distance?",
+      "options": [
+        "Distances become larger",
+        "Distances become smaller",
+        "Distances stay the same",
+        "Distances become negative"
+      ],
+      "answer": 0,
+      "explanation": "Adding dimensions adds squared differences, increasing the overall Euclidean distance."
+    },
+    {
+      "q": "Which technique can speed up K-NN queries in high-dimensional data?",
+      "options": [
+        "KD-tree",
+        "Linear regression",
+        "Principal Component Analysis",
+        "One-hot encoding"
+      ],
+      "answer": 2,
+      "explanation": "PCA reduces dimensionality, making distance calculations cheaper and improving query speed."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": "knn",
+  "visualizer": null
+}

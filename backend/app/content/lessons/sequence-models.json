@@ -1,0 +1,155 @@
+{
+  "summary": "Sequence models process data where order matters, enabling machines to understand and generate sequential information such as text, speech, and time series.",
+  "why": "In NLP, language is inherently sequential; words depend on previous context. Sequence models capture these dependencies, leading to better translation, summarization, and language generation.",
+  "intuition": "Think of reading a story: each sentence builds on the previous ones. A sequence model is like a reader who remembers the plot so far and uses that memory to predict the next sentence.",
+  "math": [
+    {
+      "title": "Recurrent hidden state update",
+      "latex": "h_t = \\sigma(W_{hh}h_{t-1}+W_{xh}x_t+b_h)",
+      "explanation": "The hidden vector at time t is a nonlinear function of the previous hidden state and the current input."
+    },
+    {
+      "title": "Output probability (softmax)",
+      "latex": "p(y_t|h_t)=\\frac{\\exp(W_{hy}h_t+b_y)}{\\sum_{k}\\exp(W_{hy}h_t+b_y)_k}",
+      "explanation": "Transforms the hidden state into a probability distribution over the vocabulary."
+    },
+    {
+      "title": "Attention score (dot-product)",
+      "latex": "\\alpha_{t,i}=\\frac{\\exp(q_t\\cdot k_i)}{\\sum_{j}\\exp(q_t\\cdot k_j)}",
+      "explanation": "Weight of encoder hidden state i when producing decoder step t, using query q_t and keys k_i."
+    },
+    {
+      "title": "Context vector",
+      "latex": "c_t=\\sum_i \\alpha_{t,i}\\,v_i",
+      "explanation": "Weighted sum of value vectors v_i, providing the decoder with relevant source information."
+    }
+  ],
+  "steps": [
+    "Encode each token of the input sequence into embeddings.",
+    "Iteratively update hidden states using a recurrent cell (RNN/LSTM/GRU) or self-attention layers.",
+    "If using encoder-decoder, compute attention weights between decoder query and encoder keys.",
+    "Combine the context vector with the decoder hidden state to produce logits.",
+    "Apply softmax to obtain a probability distribution over the next token.",
+    "Select or sample the next token and feed it back for the following step.",
+    "Repeat until an end-of-sequence token is generated."
+  ],
+  "assumptions": [
+    "Tokens are ordered and the order influences meaning.",
+    "Training data contains enough examples of the target dependencies.",
+    "The model capacity is sufficient to capture long-range patterns."
+  ],
+  "advantages": [
+    "Handles variable-length inputs and outputs.",
+    "Captures contextual information across time steps.",
+    "Can be extended with attention to focus on relevant parts."
+  ],
+  "limitations": [
+    "Standard RNNs struggle with very long dependencies.",
+    "Training can be computationally intensive.",
+    "Requires large labeled corpora for high performance."
+  ],
+  "use_cases": [
+    "Machine translation",
+    "Speech recognition",
+    "Time-series forecasting"
+  ],
+  "mistakes": [
+    "Forgetting to mask future positions in decoder self-attention.",
+    "Using a single hidden state size for very long sentences, causing information loss.",
+    "Neglecting gradient clipping, leading to exploding gradients."
+  ],
+  "example": "Consider a tiny vocabulary {\"I\", \"love\", \"NLP\"} with IDs 0,1,2. Embedding size=2, W_{xh}= [[0.5,0.1],[0.3,0.4],[0.2,-0.2]], bias=0. Input sequence: I (0), love (1), NLP (2). Hidden state initialized to [0,0].\nStep1: h1=σ(W_{xh}[0]+b) = σ([0.5,0.1])≈[0.62,0.525].\nStep2: h2=σ(W_{xh}[1]+W_{hh}h1) (assume W_{hh}=0.2*I, b=0) → compute ≈σ([0.3+0.124,0.4+0.105])=σ([0.424,0.505])≈[0.604,0.624].\nStep3: h3 similarly gives ≈[0.58,0.59].\nOutput logits = W_{hy}h3 (W_{hy}=identity) → [0.58,0.59]. Softmax → probabilities ≈[0.31,0.34,0.35]; the model predicts \"NLP\" as next token with highest probability.",
+  "code": "import torch\nimport torch.nn as nn\n\nvocab_size=3\nembed_dim=2\nhidden_dim=2\n\nclass TinyRNN(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.embed=nn.Embedding(vocab_size,embed_dim)\n        self.rnn=nn.RNN(embed_dim,hidden_dim,batch_first=True)\n        self.fc=nn.Linear(hidden_dim,vocab_size)\n    def forward(self,x):\n        e=self.embed(x)\n        out,_=self.rnn(e)\n        logits=self.fc(out[:,-1])\n        return torch.softmax(logits,dim=-1)\n\nmodel=TinyRNN()\nseq=torch.tensor([[0,1,2]])  # I love NLP\nprint(model(seq))  # probability distribution for next token",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is a sequence model?",
+      "a": "A model that processes inputs where the order of elements matters, such as sentences or time series."
+    },
+    {
+      "level": "beginner",
+      "q": "Why can a simple feed-forward network not handle variable-length sequences well?",
+      "a": "Feed-forward networks expect fixed-size inputs; they lack a mechanism to retain information across positions."
+    },
+    {
+      "level": "intermediate",
+      "q": "How does attention improve encoder-decoder models?",
+      "a": "Attention lets the decoder weigh each encoder hidden state, focusing on the most relevant parts instead of compressing the entire source into a single vector."
+    },
+    {
+      "level": "intermediate",
+      "q": "What problem does the LSTM cell address that vanilla RNNs suffer from?",
+      "a": "LSTMs mitigate vanishing/exploding gradients by using gated memory cells, enabling learning of longer dependencies."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain the difference between scaled dot-product attention and additive attention.",
+      "a": "Scaled dot-product computes similarity via a dot product scaled by 1/√d_k, while additive attention uses a learned feed-forward network to combine query and key vectors before applying a nonlinearity."
+    },
+    {
+      "level": "advanced",
+      "q": "Why is causal masking required in transformer decoders?",
+      "a": "Causal masking prevents a position from attending to future tokens, preserving the autoregressive property needed for generation."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which component allows a decoder to focus on specific encoder states?",
+      "options": [
+        "Pooling",
+        "Attention",
+        "Batch normalization",
+        "Dropout"
+      ],
+      "answer": 1,
+      "explanation": "Attention computes weights over encoder states to create a context vector."
+    },
+    {
+      "q": "In a vanilla RNN, the hidden update equation is h_t = tanh(Wh_{t-1}+Ux_t+b). Which term captures the influence of the current input?",
+      "options": [
+        "Wh_{t-1}",
+        "Ux_t",
+        "b",
+        "tanh"
+      ],
+      "answer": 1,
+      "explanation": "Ux_t multiplies the current input vector x_t."
+    },
+    {
+      "q": "What is the main advantage of using self-attention over recurrent connections?",
+      "options": [
+        "Requires less data",
+        "Parallelizable computation",
+        "Guarantees monotonic alignment",
+        "Reduces model size"
+      ],
+      "answer": 1,
+      "explanation": "Self-attention allows all positions to be processed simultaneously, enabling parallelism."
+    },
+    {
+      "q": "Which gating mechanism is NOT part of an LSTM cell?",
+      "options": [
+        "Input gate",
+        "Forget gate",
+        "Output gate",
+        "Reset gate"
+      ],
+      "answer": 3,
+      "explanation": "Reset gate belongs to GRU, not LSTM."
+    },
+    {
+      "q": "When generating text with a transformer, why must we apply a causal mask?",
+      "options": [
+        "To speed up inference",
+        "To prevent attending to future tokens",
+        "To normalize probabilities",
+        "To increase vocabulary size"
+      ],
+      "answer": 1,
+      "explanation": "Causal mask blocks attention to positions ahead of the current token."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

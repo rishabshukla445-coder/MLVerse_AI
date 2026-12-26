@@ -1,0 +1,160 @@
+{
+  "summary": "A confusion matrix visualizes classification outcomes, while ROC curves and AUC quantify a model’s ability to discriminate between classes across thresholds.",
+  "why": "Understanding these metrics lets you assess not just overall accuracy but how well a model balances false positives and false negatives, which is crucial for domains like medical diagnosis or fraud detection where the cost of errors differs.",
+  "intuition": "Think of a security guard checking IDs: the confusion matrix records how many legitimate visitors were let in (true positives) and how many impostors slipped through (false negatives). The ROC curve shows how the guard’s strictness changes the trade-off between catching impostors and inconveniencing guests, and AUC measures the overall effectiveness of that trade-off.",
+  "math": [
+    {
+      "title": "Confusion Matrix Elements",
+      "latex": "\\begin{bmatrix}TP & FN\\\\FP & TN\\end{bmatrix}",
+      "explanation": "TP, FN, FP, TN count correct and incorrect predictions for the positive and negative classes."
+    },
+    {
+      "title": "True Positive Rate (Recall)",
+      "latex": "\\text{TPR}=\\frac{TP}{TP+FN}",
+      "explanation": "Proportion of actual positives correctly identified."
+    },
+    {
+      "title": "False Positive Rate",
+      "latex": "\\text{FPR}=\\frac{FP}{FP+TN}",
+      "explanation": "Proportion of actual negatives incorrectly labeled as positive."
+    },
+    {
+      "title": "ROC Curve Definition",
+      "latex": "\\text{ROC}=\\{(\\text{FPR}(t),\\text{TPR}(t))\\mid t\\in[0,1]\\}",
+      "explanation": "Plot of TPR vs. FPR as the decision threshold t varies."
+    },
+    {
+      "title": "AUC (Area Under Curve)",
+      "latex": "\\text{AUC}=\\int_{0}^{1}\\text{TPR}(\\text{FPR})\\,d\\text{FPR}",
+      "explanation": "Scalar summary of the ROC curve; 0.5 is random guessing, 1.0 is perfect separation."
+    }
+  ],
+  "steps": [
+    "Compute TP, FP, FN, TN from predictions and true labels.",
+    "Calculate TPR (Recall) and FPR for a chosen threshold.",
+    "Vary the threshold from 0 to 1 and record TPR/FPR pairs.",
+    "Plot the ROC curve with FPR on the x-axis and TPR on the y-axis.",
+    "Compute AUC using the trapezoidal rule or a library function.",
+    "Interpret AUC: higher values indicate better discriminative ability.",
+    "Optionally compare multiple models by their ROC curves and AUC values."
+  ],
+  "assumptions": [
+    "Labels are binary or binarized.",
+    "Predicted scores are comparable across instances.",
+    "Observations are independent."
+  ],
+  "advantages": [
+    "Shows trade-off between sensitivity and specificity.",
+    "AUC is threshold-independent.",
+    "Works with imbalanced data better than accuracy."
+  ],
+  "limitations": [
+    "Does not reflect actual cost of errors.",
+    "ROC can be overly optimistic with extreme class imbalance.",
+    "AUC aggregates performance, hiding specific threshold behavior."
+  ],
+  "use_cases": [
+    "Medical test evaluation",
+    "Credit-card fraud detection",
+    "Spam filter tuning"
+  ],
+  "mistakes": [
+    "Reporting only accuracy on imbalanced data",
+    "Choosing a threshold without considering business cost",
+    "Confusing AUC with accuracy"
+  ],
+  "example": "Suppose a model outputs probabilities for 5 patients: [0.9,0.4,0.6,0.2,0.8] and true labels are [1,0,1,0,0]. Using threshold 0.5, predictions become [1,0,1,0,1]. TP=2 (first & third), FP=1 (fifth), FN=0, TN=2 (second & fourth). TPR=2/(2+0)=1.0, FPR=1/(1+2)=0.333. Varying thresholds yields ROC points (0,0), (0.333,1.0), (1,1). AUC≈0.667.",
+  "code": "import numpy as np\nfrom sklearn.metrics import confusion_matrix, roc_curve, auc\ny_true = np.array([1,0,1,0,0])\ny_score = np.array([0.9,0.4,0.6,0.2,0.8])\n# Confusion matrix at threshold 0.5\nthreshold=0.5\ny_pred = (y_score>=threshold).astype(int)\ncm = confusion_matrix(y_true,y_pred)\nprint('Confusion Matrix:\\n', cm)\n# ROC and AUC\nfpr,tpr,_ = roc_curve(y_true,y_score)\nroc_auc = auc(fpr,tpr)\nprint('FPR:',fpr)\nprint('TPR:',tpr)\nprint('AUC:',roc_auc)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does a confusion matrix show?",
+      "a": "It tabulates true positives, false positives, true negatives, and false negatives for a classifier."
+    },
+    {
+      "level": "beginner",
+      "q": "Why is AUC useful compared to accuracy?",
+      "a": "AUC evaluates performance across all thresholds and is less affected by class imbalance."
+    },
+    {
+      "level": "intermediate",
+      "q": "How do you compute the ROC curve from model scores?",
+      "a": "Sort instances by decreasing score, then for each possible threshold compute TPR = TP/(TP+FN) and FPR = FP/(FP+TN), plotting FPR vs. TPR."
+    },
+    {
+      "level": "intermediate",
+      "q": "What does an AUC of 0.5 indicate?",
+      "a": "The model discriminates no better than random guessing."
+    },
+    {
+      "level": "advanced",
+      "q": "Explain why ROC curves can be misleading on highly imbalanced data.",
+      "a": "When the negative class dominates, FPR changes little even with many false positives, making the curve appear optimistic despite poor practical performance."
+    },
+    {
+      "level": "advanced",
+      "q": "How can you compare two classifiers with identical AUC values?",
+      "a": "Examine specific regions of the ROC curve, use precision-recall curves, or evaluate performance at business-relevant thresholds."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which cell of the confusion matrix corresponds to actual positives predicted as negatives?",
+      "options": [
+        "TP",
+        "FP",
+        "FN",
+        "TN"
+      ],
+      "answer": 2,
+      "explanation": "FN (False Negative) counts actual positives that were predicted negative."
+    },
+    {
+      "q": "If a classifier has TPR=0.8 and FPR=0.2, what is its Recall?",
+      "options": [
+        "0.2",
+        "0.8",
+        "0.6",
+        "Cannot be determined"
+      ],
+      "answer": 1,
+      "explanation": "Recall is the same as TPR, so it equals 0.8."
+    },
+    {
+      "q": "What is the shape of a perfect ROC curve?",
+      "options": [
+        "Diagonal line",
+        "Curve hugging the top-right corner",
+        "Curve hugging the bottom-left corner",
+        "Horizontal line"
+      ],
+      "answer": 1,
+      "explanation": "A perfect classifier achieves TPR=1 with FPR=0, so the ROC curve goes straight up the y-axis then across the top."
+    },
+    {
+      "q": "Which metric is most appropriate when false positives are far more costly than false negatives?",
+      "options": [
+        "AUC",
+        "Accuracy",
+        "Precision",
+        "Recall"
+      ],
+      "answer": 2,
+      "explanation": "Precision emphasizes low false positive rate, making it suitable when false positives are costly."
+    },
+    {
+      "q": "What does an AUC of 0.9 imply about a model?",
+      "options": [
+        "It predicts 90% of instances correctly",
+        "It ranks positive instances higher than negatives 90% of the time",
+        "It has 90% recall at 10% false-positive rate",
+        "It has 0.9 probability of being the best model"
+      ],
+      "answer": 1,
+      "explanation": "AUC of 0.9 means the model will assign a higher score to a randomly chosen positive than a negative 90% of the time."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

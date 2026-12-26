@@ -1,0 +1,151 @@
+{
+  "summary": "Feature scaling transforms numeric features to a common scale, improving model convergence and performance.",
+  "why": "Many algorithms assume features are comparable in magnitude; without scaling, large-range variables dominate distance calculations, gradient steps, and regularization, leading to biased or unstable models.",
+  "intuition": "Imagine weighing ingredients for a cake: if flour is measured in kilograms and sugar in grams, the flour would overwhelm the recipe unless you convert both to the same unit, just as scaling puts all features on the same \"unit\".",
+  "math": [
+    {
+      "title": "Min-Max Scaling",
+      "latex": "x' = \\frac{x - x_{\\min}}{x_{\\max} - x_{\\min}}",
+      "explanation": "Maps each feature to the interval [0,1] by subtracting the minimum and dividing by the range."
+    },
+    {
+      "title": "Standardization (Z-score)",
+      "latex": "x' = \\frac{x - \\mu}{\\sigma}",
+      "explanation": "Centers the feature at zero mean and scales it by its standard deviation, yielding unit variance."
+    },
+    {
+      "title": "Robust Scaling",
+      "latex": "x' = \\frac{x - \\text{median}}{\\text{IQR}}",
+      "explanation": "Uses median and inter-quartile range to reduce sensitivity to outliers."
+    }
+  ],
+  "steps": [
+    "Collect the numeric columns you intend to scale.",
+    "Choose a scaling method appropriate for the model and data distribution.",
+    "Fit the scaler on the training data to compute required statistics (min, max, mean, std, etc.).",
+    "Transform the training data using the fitted scaler.",
+    "Apply the same fitted scaler to validation/test data (no refitting).",
+    "Optionally, inverse-transform scaled predictions back to the original scale for interpretation."
+  ],
+  "assumptions": [
+    "Features are numeric and roughly continuous",
+    "Training and test data share the same distribution",
+    "Scaling parameters are estimated only on training data"
+  ],
+  "advantages": [
+    "Accelerates gradient-based optimization",
+    "Prevents dominance of high-range features",
+    "Improves performance of distance-based models",
+    "Makes regularization effects comparable across features"
+  ],
+  "limitations": [
+    "Does not create new information",
+    "May distort interpretability of raw units",
+    "Sensitive to outliers unless robust method is used"
+  ],
+  "use_cases": [
+    "Support Vector Machines and k-Nearest Neighbors",
+    "Neural networks with gradient descent",
+    "Principal Component Analysis",
+    "Linear regression with regularization"
+  ],
+  "mistakes": [
+    "Fitting the scaler on the whole dataset (data leakage)",
+    "Using different scalers for train and test sets",
+    "Scaling categorical or binary features unnecessarily"
+  ],
+  "example": "Suppose a dataset has two features: Height (cm) = [150, 160, 170] and Weight (kg) = [50, 80, 110].\nMin-Max scaling:\n- Height min=150, max=170 → scaled Height = [(150-150)/(20), (160-150)/20, (170-150)/20] = [0.0,0.5,1.0]\n- Weight min=50, max=110 → scaled Weight = [(50-50)/60, (80-50)/60, (110-50)/60] = [0.0,0.5,1.0]\nBoth features now lie in [0,1] and are directly comparable.",
+  "code": "import numpy as np\nfrom sklearn.preprocessing import MinMaxScaler, StandardScaler\n\nX = np.array([[150, 50], [160, 80], [170, 110]])  # columns: Height(cm), Weight(kg)\n\n# Min-Max scaling\nmm = MinMaxScaler()\nX_mm = mm.fit_transform(X)\nprint('Min-Max scaled:\\n', X_mm)\n\n# Standardization\nstd = StandardScaler()\nX_std = std.fit_transform(X)\nprint('Standardized:\\n', X_std)",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What is the purpose of feature scaling?",
+      "a": "To put all numeric features on a comparable scale so that algorithms treat them equally."
+    },
+    {
+      "level": "beginner",
+      "q": "Name two common scaling techniques.",
+      "a": "Min-Max scaling and Z-score standardization."
+    },
+    {
+      "level": "intermediate",
+      "q": "Why must the scaler be fitted only on training data?",
+      "a": "Fitting on the whole dataset would leak information from the test set, biasing performance estimates."
+    },
+    {
+      "level": "intermediate",
+      "q": "When would you prefer robust scaling over standardization?",
+      "a": "When the feature contains significant outliers, because robust scaling uses median and IQR which are less affected."
+    },
+    {
+      "level": "advanced",
+      "q": "How does feature scaling interact with regularization in linear models?",
+      "a": "Scaling ensures that the penalty term (e.g., L2) applies uniformly across coefficients, preventing features with larger scales from being under-penalized."
+    },
+    {
+      "level": "advanced",
+      "q": "Can scaling affect the interpretability of model coefficients? Explain.",
+      "a": "Yes; after scaling, coefficients correspond to the effect of a one-unit change in the scaled space, not the original units, so they must be back-transformed for direct interpretation."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which scaling method is most robust to outliers?",
+      "options": [
+        "Min-Max",
+        "Standardization",
+        "Robust scaling",
+        "Log transformation"
+      ],
+      "answer": 2,
+      "explanation": "Robust scaling uses median and IQR, which are not influenced heavily by extreme values."
+    },
+    {
+      "q": "After applying Min-Max scaling, what is the range of transformed values?",
+      "options": [
+        "[-1,1]",
+        "[0,1]",
+        "[0,∞)",
+        "[-∞,∞]"
+      ],
+      "answer": 1,
+      "explanation": "Min-Max scaling maps data to the closed interval [0,1]."
+    },
+    {
+      "q": "In a pipeline, where should the scaler be placed relative to PCA?",
+      "options": [
+        "After PCA",
+        "Before PCA",
+        "It doesn't matter",
+        "Only if using tree models"
+      ],
+      "answer": 0,
+      "explanation": "PCA is sensitive to feature scales, so scaling must be done before applying PCA."
+    },
+    {
+      "q": "Which of the following statements is FALSE?",
+      "options": [
+        "Standardization centers data to zero mean",
+        "Min-Max scaling preserves outlier magnitude",
+        "Robust scaling uses IQR",
+        "All scalers require fitting on training data"
+      ],
+      "answer": 1,
+      "explanation": "Min-Max scaling compresses outliers into the [0,1] range, not preserving their original magnitude."
+    },
+    {
+      "q": "When using k-Nearest Neighbors, why is feature scaling important?",
+      "options": [
+        "It reduces model complexity",
+        "It ensures distance calculations are not dominated by a single feature",
+        "It speeds up training",
+        "It eliminates the need for cross-validation"
+      ],
+      "answer": 1,
+      "explanation": "k-NN relies on Euclidean distance; unscaled features with larger ranges would dominate the distance metric."
+    }
+  ],
+  "ai_generated": true,
+  "explorer": null,
+  "visualizer": null
+}

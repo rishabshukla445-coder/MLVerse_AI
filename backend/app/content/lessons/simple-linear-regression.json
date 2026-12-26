@@ -1,0 +1,149 @@
+{
+  "summary": "Simple linear regression fits a straight line through data to predict a numeric target from a single input feature.",
+  "why": "It is the simplest model that turns a relationship between two quantities into a prediction, and it is the base for almost every other regression technique.",
+  "intuition": "Imagine a scatter plot of house size against price. Many lines could pass through the cloud of points. The best line is the one that stays as close as possible to all points at once, measured by the vertical gaps (residuals) between each point and the line.",
+  "math": [
+    {
+      "title": "Model",
+      "latex": "\\hat{y} = b_0 + b_1 x",
+      "explanation": "b0 is the intercept (prediction when x = 0) and b1 is the slope (change in prediction per unit of x)."
+    },
+    {
+      "title": "Loss: sum of squared errors",
+      "latex": "\\text{SSE} = \\sum_{i=1}^{n} (y_i - \\hat{y}_i)^2",
+      "explanation": "Squaring makes every error positive and penalises large errors more."
+    },
+    {
+      "title": "Closed-form solution",
+      "latex": "b_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{x})^2}, \\quad b_0 = \\bar{y} - b_1 \\bar{x}",
+      "explanation": "Setting the derivatives of SSE with respect to b0 and b1 to zero gives these formulas. The line always passes through the point (mean x, mean y)."
+    },
+    {
+      "title": "Goodness of fit",
+      "latex": "R^2 = 1 - \\frac{\\text{SSE}}{\\sum (y_i-\\bar{y})^2}",
+      "explanation": "R-squared is the share of the variance in y explained by the model. 1 is a perfect fit and 0 is no better than predicting the mean."
+    }
+  ],
+  "steps": [
+    "Collect pairs (x, y).",
+    "Compute the means of x and y.",
+    "Compute the slope b1 from the covariance of x and y divided by the variance of x.",
+    "Compute the intercept b0 so the line passes through the means.",
+    "Predict y for a new x using the fitted line.",
+    "Check residuals and R-squared to judge the fit."
+  ],
+  "assumptions": [
+    "Linearity: the relationship between x and y is roughly a straight line.",
+    "Independence: observations do not influence each other.",
+    "Constant variance of errors (homoscedasticity).",
+    "Errors are roughly normally distributed (needed mainly for confidence intervals)."
+  ],
+  "advantages": [
+    "Fast and easy to interpret.",
+    "Closed-form solution, no tuning needed.",
+    "A strong baseline for any regression problem."
+  ],
+  "limitations": [
+    "Only captures straight-line relationships.",
+    "Sensitive to outliers because errors are squared.",
+    "Uses one feature only; see multiple linear regression for more."
+  ],
+  "use_cases": [
+    "Predicting sales from advertising spend.",
+    "Estimating house price from area.",
+    "Calibrating a sensor reading against a reference value."
+  ],
+  "example": "For points (1, 2), (2, 4), (3, 5), (4, 4), (5, 6): mean x = 3, mean y = 4.2. The slope is 0.6 and the intercept is 2.4, so the fitted line is y = 2.4 + 0.6x. The prediction at x = 6 is 6.0.",
+  "code": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\n\nX = np.array([[1], [2], [3], [4], [5]])\ny = np.array([2, 4, 5, 4, 6])\n\nmodel = LinearRegression().fit(X, y)\nprint('intercept:', model.intercept_)\nprint('slope:', model.coef_[0])\nprint('R^2:', model.score(X, y))\nprint('prediction at 6:', model.predict([[6]])[0])",
+  "mistakes": [
+    "Extrapolating far outside the range of the training data.",
+    "Ignoring outliers that pull the line toward them.",
+    "Reading a high R-squared as proof of causation."
+  ],
+  "visualizer": "linear-regression",
+  "interview": [
+    {
+      "level": "beginner",
+      "q": "What does the slope of a regression line mean?",
+      "a": "It is the expected change in y for a one-unit increase in x, holding the model fixed."
+    },
+    {
+      "level": "beginner",
+      "q": "Why do we square the errors?",
+      "a": "Squaring removes the sign so positive and negative errors do not cancel, and it penalises large errors more. It also makes the loss smooth and differentiable, which gives a closed-form solution."
+    },
+    {
+      "level": "intermediate",
+      "q": "What are residuals and what should a residual plot look like?",
+      "a": "A residual is y minus the predicted y. A good residual plot shows points scattered randomly around zero with no pattern. A curve suggests non-linearity and a funnel shape suggests non-constant variance."
+    },
+    {
+      "level": "intermediate",
+      "q": "Can R-squared be negative?",
+      "a": "Yes, when evaluated on test data and the model is worse than always predicting the mean. On training data with an intercept it is between 0 and 1."
+    },
+    {
+      "level": "advanced",
+      "q": "Derive the slope of simple linear regression.",
+      "a": "Minimise SSE = sum (y_i - b0 - b1 x_i)^2. Set dSSE/db0 = 0 to get b0 = mean(y) - b1 mean(x). Substitute into dSSE/db1 = 0 to get b1 = Cov(x, y) / Var(x)."
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the primary goal of simple linear regression?",
+      "options": [
+        "To classify data points into categories",
+        "To predict a numeric target using multiple features",
+        "To fit a straight line that predicts a numeric target from a single input feature",
+        "To cluster data into groups"
+      ],
+      "answer": 2,
+      "explanation": "Simple linear regression fits a straight line to predict a numeric target from one predictor variable."
+    },
+    {
+      "q": "In the equation \\(\\hat{y}=\\beta_0+\\beta_1 x\\), what does \\(\\beta_1\\) represent?",
+      "options": [
+        "The predicted value of \\(y\\) when \\(x=0\\)",
+        "The slope of the regression line, indicating the change in \\(y\\) for a one-unit change in \\(x\\)",
+        "The residual error of the model",
+        "The correlation coefficient between \\(x\\) and \\(y\\)"
+      ],
+      "answer": 1,
+      "explanation": "\\(\\beta_1\\) is the slope, showing how much \\(y\\) changes per unit change in \\(x\\)."
+    },
+    {
+      "q": "Which of the following assumptions is NOT required for simple linear regression?",
+      "options": [
+        "Linearity of the relationship between the predictor and response",
+        "Homoscedasticity of residuals",
+        "Independence of observations",
+        "Normality of the predictor variable"
+      ],
+      "answer": 3,
+      "explanation": "The predictor variable does not need to be normally distributed; only the residuals are assumed to be normal."
+    },
+    {
+      "q": "If the fitted simple linear regression line is \\(\\hat{y}=2+3x\\), what is the predicted value when \\(x=4\\)?",
+      "options": [
+        "14",
+        "12",
+        "10",
+        "8"
+      ],
+      "answer": 0,
+      "explanation": "Plugging \\(x=4\\) into \\(\\hat{y}=2+3(4)=2+12=14\\)."
+    },
+    {
+      "q": "Which metric is commonly used to assess the goodness-of-fit for a simple linear regression model?",
+      "options": [
+        "Mean Absolute Error (MAE)",
+        "R-squared (coefficient of determination)",
+        "Silhouette score",
+        "Adjusted Rand Index"
+      ],
+      "answer": 1,
+      "explanation": "R-squared measures the proportion of variance in the response explained by the model, and is standard for linear regression."
+    }
+  ],
+  "explorer": "linear_regression"
+}
