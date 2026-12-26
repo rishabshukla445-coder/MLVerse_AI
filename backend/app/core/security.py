@@ -54,6 +54,11 @@ def client_ip(request: Request, settings: Settings | None = None) -> str:
     peer_ip = _parse_ip(peer)
     if not networks or peer_ip is None or not _in_networks(peer_ip, networks):
         return peer
+    # Render sits behind Cloudflare, which sets True-Client-IP to the visitor's address.
+    # It is only read here because the peer is a trusted proxy.
+    true_client = _parse_ip(request.headers.get("true-client-ip", ""))
+    if true_client is not None and not _in_networks(true_client, networks):
+        return str(true_client)
     header = request.headers.get("x-forwarded-for")
     if not header:
         return peer

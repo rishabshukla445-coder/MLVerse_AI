@@ -108,9 +108,9 @@ export function AccountView() {
         <label className="block text-sm"><span className="font-medium">Email</span>
           <input className={input} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
         <label className="block text-sm"><span className="font-medium">Password</span>
-          <input className={input} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)}
+          <input className={input} type="password" required minLength={mode === "register" ? 10 : 1} value={password} onChange={(e) => setPassword(e.target.value)}
             autoComplete={mode === "login" ? "current-password" : "new-password"} />
-          {mode === "register" && <span className="text-xs text-muted">At least 8 characters.</span>}</label>
+          {mode === "register" && <span className="text-xs text-muted">At least 10 characters, with a letter and a digit.</span>}</label>
         {showCaptcha && config && (
           <CaptchaWidget siteKey={config.captcha_site_key} provider={config.captcha_provider} resetKey={captchaKey}
             onToken={setCaptchaToken} onExpire={() => setCaptchaToken(null)} onError={() => setCaptchaToken(null)} />
