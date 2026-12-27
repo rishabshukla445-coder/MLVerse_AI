@@ -1,9 +1,9 @@
-﻿<h1 align="center">ðŸš€ MLVerse AI</h1>
+<h1 align="center">🚀 MLVerse AI</h1>
 
 <p align="center"><b>Your Universe of Artificial Intelligence</b><br>Learn. Visualize. Experiment. Build.</p>
 
 <p align="center">
-  <a href="https://ml-verse-ai.vercel.app/"><img src="https://img.shields.io/badge/ðŸš€_Open_Live_App-MLVerse_AI-6C7CFF?style=for-the-badge" alt="Open MLVerse AI"></a>
+  <a href="https://ml-verse-ai.vercel.app/"><img src="https://img.shields.io/badge/🚀_Open_Live_App-MLVerse_AI-6C7CFF?style=for-the-badge" alt="Open MLVerse AI"></a>
   <img src="https://img.shields.io/badge/Frontend-Vercel-black?style=for-the-badge&logo=vercel" alt="Frontend hosted on Vercel">
   <img src="https://img.shields.io/badge/Backend-Render-46E3B7?style=for-the-badge&logo=render" alt="Backend hosted on Render">
   <img src="https://img.shields.io/badge/Database-Neon_PostgreSQL-00E599?style=for-the-badge" alt="Database on Neon PostgreSQL">
@@ -18,18 +18,18 @@ together in one place.
 
 ---
 
-## âš ï¸ First visit? Please read this
+## ⚠️ First visit? Please read this
 
 The backend runs on the **Render free tier**. It spins down after about 15 minutes without traffic, so the first request
 after an idle period can take up to a minute or two while it starts.
 
-- â³ Give it 1 to 2 minutes on the first visit, then refresh if a page does not respond.
-- âœ… Once the backend is awake, everything responds normally.
+- ⏳ Give it 1 to 2 minutes on the first visit, then refresh if a page does not respond.
+- ✅ Once the backend is awake, everything responds normally.
 - This is a free-tier hosting delay. It does not mean the app is broken.
 
 ---
 
-## ðŸ–¥ï¸ Explore MLVerse AI
+## 🖥️ Explore MLVerse AI
 
 ### Dashboard
 Quick access to lessons, visualizations, experiments, interview prep and your progress.
@@ -42,7 +42,7 @@ Step-by-step browser demos and 22 algorithm explorers that fit real scikit-learn
 ![Visualize page](assets/screenshots/visualize.png)
 
 ### Interactive demo: Linear Regression
-Drag points and watch the least-squares line, residuals and RÂ² update.
+Drag points and watch the least-squares line, residuals and R² update.
 
 ![Linear Regression demo](assets/screenshots/visualize-linear-regression.png)
 
@@ -58,7 +58,7 @@ Preferences and account access.
 
 ---
 
-## âœ¨ Features
+## ✨ Features
 
 | Area | What you can do |
 |---|---|
@@ -71,13 +71,13 @@ Preferences and account access.
 | **My Progress** | Lesson completion and best quiz scores. |
 | **Accounts** | Email and password sign-up and sign-in (scrypt hashes, JWT tokens). Progress and best quiz scores sync across devices. Guests keep working with browser storage and their progress merges into the account on sign-in. Passwords need at least 10 characters with a letter and a digit. |
 
-### ðŸ¤– AI Tutor
+### 🤖 AI Tutor
 The tutor is a learning companion. AI-generated answers can contain mistakes. Verify important details against the lessons,
 official documentation and your own experiments.
 
 ---
 
-## ðŸ§­ Learning topics
+## 🧭 Learning topics
 
 - **Machine Learning:** regression, classification, clustering, dimensionality reduction, ensembles and model selection.
 - **Deep Learning:** neural network foundations and modern architectures.
@@ -88,7 +88,7 @@ official documentation and your own experiments.
 
 ---
 
-## ðŸ§° Technology stack
+## 🧰 Technology stack
 
 | Layer | Technology |
 |---|---|
@@ -106,13 +106,13 @@ official documentation and your own experiments.
 ### Architecture
 
 ```text
-Browser â”€â”€â–º Vercel (Next.js frontend)
-               â”‚  NEXT_PUBLIC_API_BASE_URL
-               â–¼
+Browser ──► Vercel (Next.js frontend)
+               │  NEXT_PUBLIC_API_BASE_URL
+               ▼
           Render (FastAPI, Docker)
-            â”‚        â”‚         â””â”€â”€â–º Groq API (AI Tutor, optional)
-            â”‚        â””â”€â”€â–º Cloudflare Turnstile (CAPTCHA verify)
-            â–¼
+            │        │         └──► Groq API (AI Tutor, optional)
+            │        └──► Cloudflare Turnstile (CAPTCHA verify)
+            ▼
         Neon PostgreSQL (lessons, accounts, progress, rate limits)
 
   Datasets and experiments live in backend memory (not in the database).
@@ -120,7 +120,7 @@ Browser â”€â”€â–º Vercel (Next.js frontend)
 
 ---
 
-## ðŸš€ Run locally
+## 🚀 Run locally
 
 ### Requirements
 - Python 3.11+ and [uv](https://docs.astral.sh/uv/)
@@ -179,7 +179,7 @@ npm run dev
 
 ---
 
-## â˜ï¸ Deploy (Vercel + Render + Neon)
+## ☁️ Deploy (Vercel + Render + Neon)
 
 Do these in order. Each step needs a value from the one before.
 
@@ -196,7 +196,7 @@ Production refuses to start without CAPTCHA keys.
 3. Copy the **Site Key** and **Secret Key**.
 
 ### 3. Render (backend)
-1. **New** â†’ **Web Service**, connect the GitHub repo.
+1. **New** → **Web Service**, connect the GitHub repo.
 2. **Language:** Docker. **Root Directory:** `backend`. **Region:** the same as your Neon database. **Instances:** 1.
 3. **Health Check Path:** `/api/v1/health` (exactly, with no trailing dot).
 4. Leave **Docker Command** and **Pre-Deploy Command** empty. The app runs migrations itself on startup.
@@ -224,7 +224,7 @@ backend is `memory`, `DATABASE_URL` is not PostgreSQL, `CAPTCHA_ENABLED` is fals
 `CAPTCHA_LOGIN_FAILURE_THRESHOLD` is not below `AUTH_MAX_FAILURES`. The log names the setting.
 
 ### 4. Vercel (frontend)
-1. **Add New** â†’ **Project**, import the repo.
+1. **Add New** → **Project**, import the repo.
 2. **Root Directory:** `frontend`. Framework: Next.js.
 3. Environment variable: `NEXT_PUBLIC_API_BASE_URL` = `https://<your-service>.onrender.com/api/v1`.
 4. Deploy, then copy the Vercel URL.
@@ -240,7 +240,7 @@ secrets, tests and local data out of the image.
 
 ---
 
-## âš™ï¸ Configuration
+## ⚙️ Configuration
 
 Copy `.env.example` to `.env` (repo root or `backend/`). `.env` is git-ignored. **Never commit real API keys, database
 credentials, JWT secrets or CAPTCHA secrets.**
@@ -266,7 +266,7 @@ credentials, JWT secrets or CAPTCHA secrets.**
 
 ---
 
-## ðŸ”’ Security
+## 🔒 Security
 
 - **Edge protection:** security headers on every response, a request body size limit (413 before parsing) and strict CORS.
 - **Rate limits and lockout:** per IP, per user and per guest on the tutor, auth, upload, training and explorer endpoints (429 with
@@ -325,7 +325,7 @@ and allow hCaptcha's script and frame origins in the frontend CSP instead of Clo
 
 ---
 
-## ðŸ“Œ Current limitations
+## 📌 Current limitations
 
 - The hosted backend uses Render's free tier and needs time to wake after inactivity.
 - Datasets and experiments are kept in server memory and are lost on restart. Run a single backend instance. Accounts store progress
@@ -341,7 +341,7 @@ To redraft a lesson (needs `GROQ_API_KEY`):
 
 ---
 
-## ðŸ§ª Tests and quality checks
+## 🧪 Tests and quality checks
 
 ```powershell
 # Backend
@@ -359,7 +359,7 @@ npm run build
 
 ---
 
-## ðŸ—ºï¸ Roadmap
+## 🗺️ Roadmap
 
 - More visual, interactive algorithm demonstrations.
 - More datasets and guided projects.
@@ -369,13 +369,13 @@ npm run build
 
 ---
 
-## ðŸ¤ Feedback and contributions
+## 🤝 Feedback and contributions
 
 Found an issue or have an idea? Open an issue in the [GitHub repository](https://github.com/rishabshukla445-coder/MLVerse_AI)
 with steps to reproduce or a clear suggestion. Contributions and constructive feedback are welcome.
 
-## â­ Support MLVerse AI
+## ⭐ Support MLVerse AI
 
-If MLVerse AI helps you learn or prepare for an AI/ML role, please give the repository a â­ and share it.
+If MLVerse AI helps you learn or prepare for an AI/ML role, please give the repository a ⭐ and share it.
 
-<p align="center"><b>MLVerse AI</b><br>Learn â€¢ Visualize â€¢ Experiment â€¢ Build<br>Powered by <a href="https://the-anon-tech.vercel.app/">THE ANON TECH</a></p>
+<p align="center"><b>MLVerse AI</b><br>Learn • Visualize • Experiment • Build<br>Powered by <a href="https://the-anon-tech.vercel.app/">THE ANON TECH</a></p>
