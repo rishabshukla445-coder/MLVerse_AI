@@ -84,10 +84,16 @@ export default function AiCoreBackground({
       const sb = collapsed || w < 1024 ? 0 : sidebarWidth;
       const cwMax = collapsed ? 1536 : contentWidth;
       const gap = Math.max(0, (w - sb - Math.min(cwMax, w - sb)) / 2);
-      const showCore = gap >= 150;
-      const cx = sb + Math.max(gap, 150) / 2;
+      // Roomy layout: the core sits in the free space beside the content.
+      // Tight layout (narrow window or no free space): a smaller, fainter core sits behind the content.
+      const roomy = gap >= 150;
+      const avail = Math.max(0, w - sb);
+      const cx = roomy ? sb + gap / 2 : sb + avail * 0.16;
       const cy = h * 0.5;
-      const R = Math.max(70, Math.min(gap * 0.44, h * 0.32));
+      const R = roomy
+        ? Math.max(70, Math.min(gap * 0.44, h * 0.32))
+        : Math.max(40, Math.min(avail * 0.14, h * 0.2));
+      const coreAlpha = roomy ? 1 : 0.55;
 
       // sphere on the right (same maths as NeuralBackground)
       const sx = w * sphereX;
@@ -191,7 +197,9 @@ export default function AiCoreBackground({
         ctx.fillText(tag.text, q.x - 18, q.y - 10);
       }
 
-      if (showCore) {
+      {
+        ctx.save();
+        ctx.globalAlpha = coreAlpha;
         const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.6);
         glow.addColorStop(0, "rgba(120,60,255,0.55)");
         glow.addColorStop(0.5, "rgba(50,20,140,0.25)");
@@ -264,6 +272,7 @@ export default function AiCoreBackground({
         ctx.fillStyle = "#e6f4ff";
         ctx.fillText("AI", cx, cy);
         ctx.shadowBlur = 0;
+        ctx.restore();
       }
     };
 
